@@ -156,7 +156,11 @@ const rowCount = async () => Number((await pool.query("select count(*) from bd_p
   // --- full run: B goes 11..100 and can't go past
   for (let lv = 11; lv <= 100; lv++) { const x = await submit(B, lv, sol(lv)); if (!x.r || !x.r.recorded) { ok("B level " + lv, false, JSON.stringify(x)); break; } }
   ok("B finishes at 100", (await rawLevel(B)) === 100);
-  ok("nothing after 100", /no_such_level/.test((await submit(B, 101, sol(1))).err || ""));
+  // The original order is archived at 100: even a real solve of board 101
+  // (added for the Mixed campaign) can't move it past 100.
+  const exp = require(path.join(__dirname, "../../campaign-expansion-v1.json"));
+  const sol101 = exp.levels[0] && eng.solve(exp.levels[0].regions.flat(), exp.levels[0].size, 1)[0];
+  for (const cells of [sol(1), sol101].filter(Boolean)) ok("nothing after 100", !!(await submit(B, 101, cells)).err && (await rawLevel(B)) === 100);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   await pool.end();

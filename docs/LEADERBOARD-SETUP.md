@@ -19,9 +19,11 @@ In the project, open **SQL Editor** → **New query**:
 2. Paste all of `supabase/campaign-seed.sql` and click **Run**.
 3. Paste all of `supabase/mixed-campaign.sql` and click **Run**. This adds the mixed-size campaign, its separate leaderboard, and one-hint-per-board tracking. It doesn't change anything the earlier two files set up.
 
-All three are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;` (should say 100) and `select count(*) from bd_private.campaign_order;` (should also say 100). Step 3 stops and changes nothing if its order doesn't match the 100 boards.
+4. Paste all of `supabase/expansion-600.sql` and click **Run**. This adds Levels 101–600 and raises the level cap to 600. It doesn't change anyone's progress or score.
 
-**Order matters on an existing project:** run step 3 before the page that uses it goes live. The new page calls functions that only exist after step 3.
+All four are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;` (should say 600) and `select count(*) from bd_private.campaign_order;` (should also say 600). Steps 3 and 4 stop and change nothing if their data doesn't line up with the boards already there.
+
+**Order matters on an existing project:** run steps 3 and 4 before the page that uses them goes live. Without step 4, players can't save past Level 100. The new page calls functions that only exist after step 3.
 
 ## 3. Create the Google sign-in client
 
@@ -95,7 +97,7 @@ node tools/check-campaign.cjs
 ```
 
 ```bash
-psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql -f supabase/mixed-campaign.sql
+psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql -f supabase/mixed-campaign.sql -f supabase/expansion-600.sql
 ```
 
 ```bash

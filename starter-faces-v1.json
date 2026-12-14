@@ -1,0 +1,249 @@
+{
+  "campaign": "bouchedoku-campaign-mixed-v2",
+  "cellIndex": "zero-based row-major",
+  "levels": [
+    {
+      "level": 1,
+      "boardId": "board-001",
+      "size": 5,
+      "givens": [
+        3,
+        5
+      ]
+    },
+    {
+      "level": 2,
+      "boardId": "board-095",
+      "size": 12,
+      "givens": [
+        10,
+        19,
+        33,
+        86
+      ]
+    },
+    {
+      "level": 3,
+      "boardId": "board-027",
+      "size": 7,
+      "givens": [
+        4,
+        13,
+        21
+      ]
+    },
+    {
+      "level": 4,
+      "boardId": "board-081",
+      "size": 10,
+      "givens": [
+        6,
+        10,
+        24,
+        42
+      ]
+    },
+    {
+      "level": 5,
+      "boardId": "board-097",
+      "size": 12,
+      "givens": [
+        8,
+        14,
+        29,
+        43
+      ]
+    },
+    {
+      "level": 6,
+      "boardId": "board-036",
+      "size": 8,
+      "givens": [
+        1,
+        13,
+        23
+      ]
+    },
+    {
+      "level": 7,
+      "boardId": "board-085",
+      "size": 11,
+      "givens": [
+        1,
+        21,
+        27,
+        74
+      ]
+    },
+    {
+      "level": 8,
+      "boardId": "board-023",
+      "size": 7,
+      "givens": [
+        4,
+        9,
+        14
+      ]
+    },
+    {
+      "level": 9,
+      "boardId": "board-094",
+      "size": 11,
+      "givens": [
+        10,
+        17,
+        34
+      ]
+    },
+    {
+      "level": 10,
+      "boardId": "board-074",
+      "size": 10,
+      "givens": [
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "level": 11,
+      "boardId": "board-014",
+      "size": 6,
+      "givens": [
+        2,
+        16
+      ]
+    },
+    {
+      "level": 12,
+      "boardId": "board-029",
+      "size": 7,
+      "givens": [
+        0,
+        23
+      ]
+    },
+    {
+      "level": 13,
+      "boardId": "board-066",
+      "size": 10,
+      "givens": [
+        4,
+        17,
+        23
+      ]
+    },
+    {
+      "level": 14,
+      "boardId": "board-062",
+      "size": 9,
+      "givens": [
+        0,
+        12,
+        24
+      ]
+    },
+    {
+      "level": 15,
+      "boardId": "board-011",
+      "size": 6,
+      "givens": [
+        4,
+        8
+      ]
+    },
+    {
+      "level": 16,
+      "boardId": "board-086",
+      "size": 11,
+      "givens": [
+        3,
+        16,
+        32
+      ]
+    },
+    {
+      "level": 17,
+      "boardId": "board-072",
+      "size": 10,
+      "givens": [
+        8,
+        14,
+        42
+      ]
+    },
+    {
+      "level": 18,
+      "boardId": "board-035",
+      "size": 7,
+      "givens": [
+        3,
+        20
+      ]
+    },
+    {
+      "level": 19,
+      "boardId": "board-091",
+      "size": 11,
+      "givens": [
+        9,
+        11,
+        40
+      ]
+    },
+    {
+      "level": 20,
+      "boardId": "board-067",
+      "size": 10,
+      "givens": [
+        31,
+        79
+      ]
+    },
+    {
+      "level": 21,
+      "boardId": "board-092",
+      "size": 11,
+      "givens": [
+        2,
+        29,
+        37
+      ]
+    },
+    {
+      "level": 22,
+      "boardId": "board-007",
+      "size": 5,
+      "givens": [
+        4
+      ]
+    },
+    {
+      "level": 23,
+      "boardId": "board-056",
+      "size": 9,
+      "givens": [
+        1,
+        42
+      ]
+    },
+    {
+      "level": 24,
+      "boardId": "board-037",
+      "size": 8,
+      "givens": [
+        4,
+        9
+      ]
+    },
+    {
+      "level": 25,
+      "boardId": "board-021",
+      "size": 7,
+      "givens": [
+        1,
+        12
+      ]
+    }
+  ]
+}

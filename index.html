@@ -70,6 +70,7 @@
   .cell.wrong::after { content: ""; position: absolute; inset: 2px; border: 3px solid #d10a0a; border-radius: 4px; background: #ff00001f; animation: wrongflash .7s ease-out forwards; pointer-events: none; }
   @keyframes wrongflash { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .cell.wrong::after { animation: none; } }
+  .cell.given { box-shadow: inset 0 0 0 3px #ffffffb8; }
   .pill { font-size: 14px; background: #f6e9f0; border-radius: 18px; padding: 6px 9px; font-weight: 750; white-space: nowrap; }
   .howto {
     background: #f9eee9; border: 1px solid #f1dfda; border-radius: 14px;
@@ -184,7 +185,7 @@
     <div class="logo"><img src="assets/bouche-face.webp" alt=""></div>
     <div><div class="tag">The color-region puzzle</div><h1>BoucheDoku</h1></div>
   </div>
-  <div class="badge">100 LEVELS</div>
+  <div class="badge" id="badge">600 LEVELS</div>
 </header>
 
 <main id="app">
@@ -262,9 +263,10 @@
 <script src="leaderboard-config.js?v=2"></script>
 <script>
 "use strict";
-// 100 hand-checked boards (campaign-v1.json) played in one of two fixed
-// orders ("runs"). A board's ID comes from its catalog number and is the
-// same in both runs. Region IDs drive the rules; colors are only presentation.
+// 600 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
+// campaign-v1.json boards in campaign-mixed-v2.json's order, Levels 101-600
+// come from campaign-expansion-v1.json. Each board has a stable ID
+// ("board-095", "expansion-101"). Region IDs drive the rules; colors are presentation.
 const CATALOG = "bouchedoku-campaign-v1";
 const MIXED = "bouchedoku-campaign-mixed-v2";
 const META_KEY = "bouchedoku-meta-v2";      // current run, settings, hints used
@@ -297,12 +299,15 @@ function saveRun(run) {
 function save() { saveRun(R); saveMeta(); }
 
 // Board for a level of a run, its stable ID, and the key its tiles are saved under.
-const boardFor = (run, level) => campaign.levels[run.order[level - 1] - 1];
-const boardIdOf = L => "board-" + String(L.level).padStart(3, "0");
+// Boards by number: 1-100 from campaign-v1.json, 101-600 from the expansion.
+let BOARDS = [], STARTERS = new Map();      // boardId -> starter face cells (Levels 1-25)
+const boardFor = (run, level) => BOARDS[run.order[level - 1] - 1];
+const boardIdOf = L => L.boardId || "board-" + String(L.level).padStart(3, "0");
 const akey = (run, level) => boardIdOf(boardFor(run, level));
 
 // ---------- per-board state ----------
 let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
+let givens = new Set();            // starter faces in this attempt: fixed, never cleared or undone
 let base = 0, started = 0, running = false, done = false;
 const LIVES = 3;
 let lives = LIVES;                 // the only source of truth for lives and the hearts
@@ -359,14 +364,15 @@ function proofFor(L, t) {
   return f;
 }
 
-// Load-time sanity check of the fixed pack (no regeneration).
-function checkCampaign(c) {
-  if (!c || c.version !== CATALOG || !Array.isArray(c.levels) || !c.levels.length) return "bad campaign file";
-  for (const [idx, L] of c.levels.entries()) {
+// Load-time sanity checks of the fixed packs (no regeneration).
+function checkBoards(levels, first) {
+  for (const [idx, L] of levels.entries()) {
     const n = L.size;
-    if (L.level !== idx + 1 || !Number.isInteger(n) || n < 4 || n > 12) return "level " + (idx + 1) + " header";
+    if (L.level !== first + idx || !Number.isInteger(n) || n < 4 || n > 12) return "level " + (first + idx) + " header";
     if (!Array.isArray(L.regions) || L.regions.length !== n || L.regions.some(r => !Array.isArray(r) || r.length !== n)) return "level " + L.level + " shape";
+    if (!Array.isArray(L.colors) || L.colors.length < n) return "level " + L.level + " colors";
     const g = L.regions.flat();
+    if (g.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return "level " + L.level + " region id";
     for (let k = 0; k < n; k++) {
       const first = g.indexOf(k);
       if (first < 0) return "level " + L.level + " region " + k + " missing";
@@ -378,7 +384,37 @@ function checkCampaign(c) {
       }
       if (seen.size !== g.filter(v => v === k).length) return "level " + L.level + " region " + k + " split";
     }
-    if (g.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return "level " + L.level + " region id";
+  }
+  return "";
+}
+function checkCampaign(c) {
+  if (!c || c.version !== CATALOG || !Array.isArray(c.levels) || c.levels.length !== 100) return "bad campaign file";
+  return checkBoards(c.levels, 1);
+}
+
+// Levels 101-600: appended after the 100 mixed levels, fixed order, own IDs.
+function checkExpansion(x, o) {
+  if (!x || x.campaign !== MIXED || !Array.isArray(x.levels) || x.start !== o.levels.length + 1 || x.end !== x.start + x.levels.length - 1) return "bad expansion file";
+  const err = checkBoards(x.levels, x.start);
+  if (err) return err;
+  const ids = new Set();
+  for (const [i, L] of x.levels.entries()) {
+    if (L.boardId !== "expansion-" + L.level || ids.has(L.boardId)) return "level " + L.level + " board ID";
+    ids.add(L.boardId);
+    if ((i ? x.levels[i - 1].size : o.levels[o.levels.length - 1].size) === L.size) return "level " + L.level + " repeats a size";
+  }
+  return "";
+}
+
+// Starter faces for Levels 1-25, matched by board ID (not just position).
+function checkStarters(st) {
+  if (!st || st.campaign !== MIXED || !Array.isArray(st.levels)) return "bad starter file";
+  for (const [i, S] of st.levels.entries()) {
+    const L = S.level === i + 1 && S.level <= LAST && boardFor(RUNS["mixed-v2"], S.level);
+    if (!L || S.boardId !== boardIdOf(L) || S.size !== L.size) return "starter level " + (i + 1) + " doesn't match its board";
+    if (!Array.isArray(S.givens) || !S.givens.length || S.givens.length >= L.size || new Set(S.givens).size !== S.givens.length ||
+        S.givens.some(c => !Number.isInteger(c) || c < 0 || c >= L.size * L.size)) return "starter level " + S.level + " cells";
+    STARTERS.set(S.boardId, S.givens.slice());
   }
   return "";
 }
@@ -408,7 +444,7 @@ function resumeClock() { if (!done && !out()) { started = Date.now(); running = 
 function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
 function store() {
-  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done, lives };
+  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done, lives, givens: [...givens] };
   save();
 }
 
@@ -433,9 +469,15 @@ function start() {
   b = boardFor(R, s.level); boardId = boardIdOf(b); n = b.size; g = b.regions.flat();
   sol = solve(g, n, 1)[0] || [];
   const at = s.attempts[akey(R, s.level)] || {};
-  tiles = Array.isArray(at.tiles) && at.tiles.length === n * n
-    ? at.tiles.map(x => [EMPTY, FACE_T, MARK].includes(x) ? x : EMPTY)
-    : Array(n * n).fill(EMPTY);
+  const hasTiles = Array.isArray(at.tiles) && at.tiles.length === n * n;
+  tiles = hasTiles ? at.tiles.map(x => [EMPTY, FACE_T, MARK].includes(x) ? x : EMPTY) : Array(n * n).fill(EMPTY);
+  // Starter faces go to new attempts only. An attempt already begun (any mark,
+  // face, solve or lost life) keeps exactly what it had; nothing is backfilled.
+  const untouched = !hasTiles || (!Array.isArray(at.givens) && !at.done && tiles.every(v => v === EMPTY) &&
+                                  !(Number.isInteger(at.lives) && at.lives < LIVES));
+  givens = new Set((untouched ? starterCells() : Array.isArray(at.givens) ? at.givens : [])
+    .filter(c => sol.includes(c) && (untouched || tiles[c] === FACE_T)));
+  for (const c of givens) tiles[c] = FACE_T;
   // Recompute "done" from the tiles rather than trusting the saved flag.
   done = isSolved(tiles);
   // Older saves have no lives: start them at three. Marks and progress stay.
@@ -471,6 +513,13 @@ function start() {
   paint(); score(); store();
 }
 
+// This board's starter faces, only if they're all part of its solution.
+function starterCells() {
+  const c = STARTERS.get(boardId) || [];
+  return c.every(i => sol.includes(i)) ? c : [];
+}
+const freshTiles = () => { const t = Array(n * n).fill(EMPTY); for (const c of givens) t[c] = FACE_T; return t; };
+
 function roving() { buttons.forEach((btn, i) => btn.tabIndex = i === cur ? 0 : -1); }
 
 // ---------- moves ----------
@@ -499,6 +548,7 @@ function tap(i, e) {
 function act(i, v) {
   if (out()) { say(OUT_MSG); return; }
   if (done) { say("This level is complete. Use Replay board to play it again."); return; }
+  if (givens.has(i)) { say("That's a starter Bouche. It stays put."); return; }   // free, no life
   const was = tiles[i];
   if (v === was) return;                 // includes a repeat on a correct face: free
   if (v === FACE_T && !sol.includes(i)) { wrongFace(i); return; }
@@ -527,7 +577,7 @@ function wrongFace(i) {
 function doRestart() {
   cancelTap();
   if (!out()) return;
-  tiles = Array(n * n).fill(EMPTY); lives = LIVES; done = false; base = 0; undo = [];
+  tiles = freshTiles(); lives = LIVES; done = false; base = 0; undo = [];   // same starter faces
   running = false; resumeClock();
   paint("Level " + s.level + " restarted. Three lives."); store();
   buttons[cur].focus();
@@ -544,14 +594,16 @@ function doClear() {
   cancelTap();
   if (out()) { say(OUT_MSG); return; }
   const changes = [];
-  tiles.forEach((v, i) => { if (v !== EMPTY) changes.push([i, v]); });
+  tiles.forEach((v, i) => { if (v !== EMPTY && !givens.has(i)) changes.push([i, v]); });
   if (!changes.length && !done) return;
   if (done) {
     // Replay: fresh attempt. Campaign progress (s.last) is never lowered.
-    tiles = Array(n * n).fill(EMPTY); done = false; base = 0; undo = []; lives = LIVES;
+    givens = new Set(starterCells());          // a new attempt gets the current starters
+    tiles = freshTiles(); done = false; base = 0; undo = []; lives = LIVES;
     running = false; resumeClock();
   } else {
-    tiles.fill(EMPTY); undo.push(changes);
+    for (const [i] of changes) tiles[i] = EMPTY;
+    undo.push(changes);
   }
   hot = -1; paint("Board cleared."); store();
 }
@@ -621,12 +673,13 @@ function paint(msg) {
     btn.classList.toggle("bad", !!why);
     btn.classList.toggle("hot", i === hot);
     btn.classList.toggle("marked", v === MARK);
+    btn.classList.toggle("given", givens.has(i));
     btn.replaceChildren();
     if (v === FACE_T) btn.append(faceImg());
     else if (v === MARK) btn.append(markIcon());
     btn.setAttribute("aria-label",
       "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
-      (v === FACE_T ? "face" : v === MARK ? "marked" : "empty") +
+      (v === FACE_T ? (givens.has(i) ? "face, starter" : "face") : v === MARK ? "marked" : "empty") +
       (why ? ", conflict: " + [...why].map(w => WHY[w]).join(", ") : "") +
       (i === hot ? ", hint" : ""));
   });
@@ -746,20 +799,25 @@ function loadRun(run, raw) {
 
 async function boot() {
   try {
-    const [res, ord] = await Promise.all([
-      fetch("campaign-v1.json", { cache: "no-cache" }), fetch("campaign-mixed-v2.json", { cache: "no-cache" })]);
-    if (!res.ok || !ord.ok) throw Error("HTTP " + res.status + "/" + ord.status);
-    campaign = await res.json();
-    const order = await ord.json();
-    const err = checkCampaign(campaign) || checkOrder(order, campaign);
+    const files = ["campaign-v1.json", "campaign-mixed-v2.json", "campaign-expansion-v1.json", "starter-faces-v1.json"];
+    const got = await Promise.all(files.map(f => fetch(f, { cache: "no-cache" })));
+    const bad = got.find(r => !r.ok);
+    if (bad) throw Error("HTTP " + bad.status + " " + bad.url);
+    const [cat, order, exp, st] = await Promise.all(got.map(r => r.json()));
+    campaign = cat;
+    let err = checkCampaign(campaign) || checkOrder(order, campaign) || checkExpansion(exp, order);
     if (err) throw Error(err);
-    RUNS["mixed-v2"].order = order.levels.map(e => e.sourceLevel);
+    BOARDS = [...campaign.levels, ...exp.levels];
+    RUNS["mixed-v2"].order = [...order.levels.map(e => e.sourceLevel), ...exp.levels.map(L => L.level)];
+    LAST = RUNS["mixed-v2"].order.length;
+    err = checkStarters(st);
+    if (err) throw Error(err);
   } catch (e) {
     $("app").innerHTML = '<section class="panel error"><h2>Couldn\'t load the puzzles.</h2><p class="sub">Open this page from a web server (not as a local file) and refresh.</p></section>';
     console.error(e);
     return;
   }
-  LAST = campaign.levels.length;
+  $("badge").textContent = LAST + " LEVELS";
 
   const legacy = readJSON(CATALOG), meta = readJSON(META_KEY);
   for (const run of Object.values(RUNS)) saves[run.id] = loadRun(run, readJSON(run.key));
@@ -773,7 +831,7 @@ async function boot() {
   };
   // Hints only ever come from a recorded use; nothing is guessed.
   const rh = meta.hints && typeof meta.hints === "object" ? meta.hints : {};
-  for (const L of campaign.levels) {
+  for (const L of BOARDS) {
     const id = boardIdOf(L), c = rh[id];
     if (Number.isInteger(c) && c >= 0 && c < L.size * L.size) m.hints[id] = c;
   }
@@ -943,13 +1001,13 @@ async function syncOnce() {
 async function syncHints(server) {
   const known = new Set();
   for (const h of server) {
-    const L = campaign.levels[h.board - 1];
+    const L = BOARDS[h.board - 1];
     if (!L || !Number.isInteger(h.cell)) continue;
     m.hints[boardIdOf(L)] = h.cell; known.add(boardIdOf(L));
   }
   for (const id of Object.keys(m.hints)) {
     if (known.has(id)) continue;
-    const r = await online.sb.rpc("bd_use_hint", { p_board: Number(id.slice(6)), p_cell: m.hints[id] });
+    const r = await online.sb.rpc("bd_use_hint", { p_board: Number(id.replace(/\D/g, "")), p_cell: m.hints[id] });
     if (!r.error) m.hints[id] = r.data.cell;
   }
   saveMeta();

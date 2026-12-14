@@ -158,9 +158,10 @@ begin
   select count(*) into bad from bd_private.campaign_order o
     left join bd_private.campaign c on c.level = o.source_level
    where o.campaign = 'mixed-v2' and (c.level is null or c.size <> o.size);
-  if bad > 0 or (select count(*) from bd_private.campaign_order where campaign = 'mixed-v2') <> 100
-     or (select count(distinct source_level) from bd_private.campaign_order where campaign = 'mixed-v2') <> 100
-     or (select count(*) from bd_private.campaign) <> 100 then
+  -- Levels 1-100 only, so this still passes after expansion-600.sql adds 101-600.
+  if bad > 0 or (select count(*) from bd_private.campaign_order where campaign = 'mixed-v2' and level <= 100) <> 100
+     or (select count(distinct source_level) from bd_private.campaign_order where campaign = 'mixed-v2' and level <= 100) <> 100
+     or (select count(*) from bd_private.campaign where level <= 100) <> 100 then
     raise exception 'mixed-v2 order does not match the board catalog; nothing changed';
   end if;
 end $$;
