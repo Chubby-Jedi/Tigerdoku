@@ -1,388 +1,583 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tigerdoku</title>
+<meta name="color-scheme" content="light">
+<title>BoucheDoku</title>
+<link rel="icon" href="assets/bouche-face.webp" type="image/webp">
 <style>
   :root {
-    --bg: #14100a;
-    --panel: #221a10;
-    --orange: #f28c1b;
-    --cream: #fff1dc;
-    --muted: #a8977f;
-    --bad: #ff5a4d;
-    --good: #5fd38d;
+    font-family: ui-rounded, system-ui, sans-serif;
+    color: #432c3d;
+    --wall: #3b2340;
+    --accent: #673360;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; background: var(--bg); color: var(--cream);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 16px 12px 40px;
+    margin: 0; min-height: 100svh;
+    background:
+      radial-gradient(ellipse at 10% 0, #fedecb, transparent 48%),
+      radial-gradient(ellipse at 100% 100%, #e7d8f8, transparent 42%),
+      #f8f0ea;
   }
-  h1 { margin: 0; color: var(--orange); letter-spacing: 2px; font-size: 2rem; }
-  .sub { color: var(--muted); font-size: .9rem; margin: 2px 0 12px; }
-  .levels { display: flex; gap: 6px; margin-bottom: 10px; }
-  .levels button, .pad button, .btn {
-    background: var(--panel); color: var(--cream); border: 2px solid #3a2c1a;
-    border-radius: 8px; font-size: 1rem; cursor: pointer; padding: 8px 12px;
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid #6f2d87; outline-offset: 3px;
   }
-  .levels button.active { background: var(--orange); color: #1a1209; border-color: var(--orange); font-weight: 700; }
-  .btn:hover, .pad button:hover { border-color: var(--orange); }
-  .timer { font-size: 1.4rem; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+  button:disabled { opacity: .52; cursor: default; }
+  p { margin: 0; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 
-  #grid {
-    display: grid; grid-template-columns: repeat(6, 1fr);
-    width: min(92vw, 400px); aspect-ratio: 1;
-    border: 4px solid var(--orange); border-radius: 6px; background: var(--panel);
+  header {
+    max-width: 1020px; margin: auto; padding: 24px 26px 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
-  .cell {
-    display: flex; align-items: center; justify-content: center;
-    font-size: clamp(1.4rem, 7vw, 2.2rem); cursor: pointer; user-select: none;
-    border: 1px solid #3a2c1a;
+  .mast { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 49px; height: 49px; display: grid; place-items: center;
+    background: #69335f; border-radius: 18px;
   }
-  .cell.rb { border-right: 3px solid var(--orange); }
-  .cell.bb { border-bottom: 3px solid var(--orange); }
-  .cell.given { font-weight: 800; color: var(--cream); background: #2c2113; }
-  .cell.user { color: #ffc46b; }
-  .cell.peer { background: #33260f; }
-  .cell.sel { background: #5a3a0c; outline: 2px solid var(--orange); outline-offset: -2px; }
-  .cell.conflict { color: var(--bad); }
+  .logo img { height: 43px; width: 43px; object-fit: contain; }
+  h1 { font-size: clamp(26px, 5vw, 39px); letter-spacing: -.05em; margin: 0; line-height: 1; }
+  .tag { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; color: #865569; }
+  .badge {
+    font-size: 12px; background: #fff9f2; border: 1px solid #ecd1d7;
+    padding: 7px 10px; border-radius: 999px; font-weight: 800; white-space: nowrap;
+  }
 
-  .pad { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: min(92vw, 400px); margin-top: 12px; }
-  .pad button { padding: 10px 0; font-size: 1.2rem; }
-
+  main {
+    max-width: 1020px; margin: auto; padding: 0 26px 28px;
+    display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(285px, .73fr);
+    gap: 22px; align-items: start;
+  }
   .panel {
-    width: min(92vw, 400px); margin-top: 16px; background: var(--panel);
-    border: 2px solid #3a2c1a; border-radius: 10px; padding: 14px;
+    border: 1px solid #f0dcd4; background: #fffaf6;
+    box-shadow: 0 14px 36px #5f284014; border-radius: 24px; padding: 18px;
   }
-  .panel h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--orange); }
-  .hidden { display: none; }
-  #name { width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #3a2c1a; background: #120d07; color: var(--cream); font-size: 1rem; margin: 8px 0; }
-  .row { display: flex; gap: 8px; }
-  .row .btn { flex: 1; }
-  #msg { color: var(--muted); font-size: .9rem; min-height: 1.2em; margin-top: 6px; }
-  ol { margin: 0; padding-left: 1.4rem; }
-  li { padding: 3px 0; display: list-item; }
-  li span.t { float: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-  .win { color: var(--good); font-weight: 700; }
+  .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 10px; gap: 8px; }
+  .head strong { font-size: 25px; display: block; line-height: 1.25; }
+  .pill { font-size: 14px; background: #f6e9f0; border-radius: 18px; padding: 6px 9px; font-weight: 750; white-space: nowrap; }
+  .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+  .rules li {
+    display: grid; place-items: center; background: #f9eee9; border: 1px solid #f1dfda;
+    border-radius: 12px; padding: 7px 6px; min-height: 43px; text-align: center;
+    font-size: 12px; font-weight: 750; line-height: 1.2;
+  }
+
+  /* ---- board ---- */
+  .frame {
+    border-radius: 17px; padding: 6px; background: #fff;
+    border: 1px solid #e9d6cb; box-shadow: 0 4px 13px #4c23451a;
+  }
+  .frame.zoom { overflow: auto; max-height: 64svh; overscroll-behavior: contain; }
+  .grid {
+    display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    border: 3px solid var(--wall); border-radius: 10px; overflow: hidden;
+    background: var(--wall);
+  }
+  .frame.zoom .grid { width: calc(var(--n) * 46px); }
+  .cell {
+    display: grid; place-items: center; position: relative;
+    aspect-ratio: 1; min-width: 0; padding: 0; margin: 0;
+    border: 0;
+    border-right: 1px solid #ffffffb0; border-bottom: 1px solid #ffffffb0;
+    background: var(--c);
+    font-size: clamp(14px, 4vw, 28px); font-weight: 900; color: #fff;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  /* thick dark line wherever two different regions meet (shape, not only color) */
+  .cell.wr { border-right: 3px solid var(--wall); }
+  .cell.wb { border-bottom: 3px solid var(--wall); }
+  .cell.lastc { border-right: 0; }
+  .cell.lastr { border-bottom: 0; }
+  .cell img {
+    width: 86%; height: 86%; object-fit: contain;
+    filter: drop-shadow(0 2px 1px #43213451); pointer-events: none;
+  }
+  .cell.marked { text-shadow: 0 1px 3px #602553b3; }
+  .cell:focus-visible { outline: 3px solid #fff; outline-offset: -5px; z-index: 2; box-shadow: inset 0 0 0 5px #6f2d87; }
+  /* conflicts: red ring plus hatching, so it doesn't rely on color alone */
+  .cell.bad::after, .cell.hot::after {
+    content: ""; position: absolute; inset: 2px; border: 3px solid #a71946;
+    border-radius: 5px; pointer-events: none;
+  }
+  .cell.bad::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(45deg, #a7194655 0 4px, transparent 4px 9px);
+  }
+  .cell.hot::after { border-style: dashed; border-color: #482775; box-shadow: 0 0 0 1px white; }
+
+  .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+  .actions button, .form button {
+    border: 1px solid #e6cbd8; border-radius: 12px; background: #fff9f7;
+    font-size: 14px; font-weight: 750; padding: 8px 11px; min-height: 40px;
+  }
+  .actions button[aria-pressed="true"], .form button, #next {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .message { min-height: 38px; margin-top: 9px; font-size: 14px; line-height: 1.35; color: #65375d; }
+  .keys { font-size: 12px; color: #866377; margin-top: 4px; }
+  .keys kbd { font: inherit; font-weight: 800; background: #f6e9f0; border-radius: 5px; padding: 0 4px; }
+
+  /* ---- side panel ---- */
+  .side h2 { font-size: 21px; margin: 4px 0 8px; letter-spacing: -.03em; }
+  .side .sub { font-size: 14px; color: #79576c; margin: 3px 0 12px; }
+  .score { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+  .score th { font-size: 12px; color: #794b69; }
+  .score th, .score td { padding: 9px 3px; border-bottom: 1px solid #eddae2; }
+  .score th:last-child, .score td:last-child { text-align: right; }
+  .form { display: flex; gap: 7px; margin: 14px 0 7px; }
+  .form input { width: 100%; min-width: 0; padding: 8px 9px; border-radius: 11px; border: 1px solid #ddc0d0; background: #fff; }
+  select { max-width: 100%; border: 1px solid #e3cbd9; border-radius: 10px; background: #fff9f6; padding: 7px 9px; }
+  .aside-line { border-top: 1px solid #efdae3; padding-top: 14px; margin-top: 15px; }
+  .art { display: flex; gap: 12px; align-items: center; }
+  .art img { width: 96px; height: auto; border-radius: 10px; border: 1px solid #efdae3; background: #fff; }
+  .art a { color: var(--accent); font-weight: 750; font-size: 14px; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .error { padding: 30px; text-align: center; }
+
+  @media (max-width: 700px) {
+    header { padding: 14px 12px 10px; }
+    main { display: block; padding: 0 8px 25px; }
+    .panel { padding: 10px; border-radius: 17px; }
+    .side { margin-top: 12px; }
+    .cell { font-size: clamp(12px, 4vw, 24px); }
+    .actions button { font-size: 13px; padding: 7px 9px; }
+    .rules li { font-size: 11px; }
+    .badge { font-size: 10px; }
+    .keys { display: none; }
+  }
 </style>
 </head>
 <body>
 
-<h1>TIGERDOKU</h1>
-<div class="sub" id="dateLabel"></div>
-
-<div class="levels" id="levels"></div>
-<div class="timer" id="timer">0:00</div>
-<div id="grid"></div>
-<div class="pad" id="pad"></div>
-
-<div class="panel hidden" id="winPanel">
-  <h2 class="win">Solved!</h2>
-  <div id="winTime"></div>
-  <input id="name" maxlength="12" placeholder="Your name (max 12)">
-  <div class="row">
-    <button class="btn" id="submitBtn">Submit score</button>
-    <button class="btn" id="nextBtn">Next level</button>
+<header>
+  <div class="mast">
+    <div class="logo"><img src="assets/bouche-face.webp" alt=""></div>
+    <div><div class="tag">The color-region puzzle</div><h1>BoucheDoku</h1></div>
   </div>
-  <div id="msg"></div>
-</div>
+  <div class="badge">100 LEVELS</div>
+</header>
 
-<div class="panel">
-  <h2>Today's leaderboard (<span id="lbLevel"></span>)</h2>
-  <ol id="board"><li>Loading...</li></ol>
-</div>
+<main id="app">
+  <section class="panel" aria-label="Play the puzzle">
+    <div class="head">
+      <div><span class="tag" id="theme"></span><strong id="lv">Loading…</strong></div>
+      <div class="pill" id="count"></div>
+    </div>
+    <ul class="rules" id="rules">
+      <li>One face per color region</li>
+      <li>One per row and column</li>
+      <li>No edges or corners touching</li>
+    </ul>
+    <div class="frame" id="frame">
+      <div class="grid" id="grid" role="group" aria-label="Puzzle board" aria-describedby="rules"></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="place" aria-pressed="true">Place face</button>
+      <button type="button" id="mark" aria-pressed="false">Mark ×</button>
+      <button type="button" id="undo">Undo</button>
+      <button type="button" id="hint">Hint</button>
+      <button type="button" id="clear">Clear board</button>
+      <button type="button" id="zoom" aria-pressed="false">Zoom in</button>
+      <button type="button" id="next" hidden>Next level →</button>
+    </div>
+    <div class="message" id="status" role="status" aria-live="polite"></div>
+    <p class="keys">Keys: arrows move, <kbd>Enter</kbd> uses the current tool, <kbd>F</kbd> face, <kbd>X</kbd> mark, <kbd>Backspace</kbd> clear tile, <kbd>M</kbd> switch tool, <kbd>U</kbd> undo, <kbd>H</kbd> hint.</p>
+  </section>
+
+  <section class="panel side" aria-label="Campaign progress">
+    <div class="tag">Campaign progress</div>
+    <h2>Leaderboard</h2>
+    <p class="sub"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
+    <table class="score">
+      <thead><tr><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
+      <tbody><tr><td id="who"></td><td id="progress"></td></tr></tbody>
+    </table>
+    <form class="form" id="nameform">
+      <input id="name" maxlength="32" placeholder="Display name" aria-label="Display name (this browser only)" autocomplete="off">
+      <button>Save</button>
+    </form>
+
+    <div class="aside-line">
+      <label for="levelpick"><strong>Jump to unlocked level</strong></label>
+      <p class="sub"><select id="levelpick"></select></p>
+      <div class="art">
+        <img id="artimg" alt="">
+        <div><a href="gallery.html">See all 100 board layouts</a></div>
+      </div>
+    </div>
+
+    <div class="aside-line">
+      <label class="check"><input type="checkbox" id="showtime"> Show time on this board</label>
+      <p class="sub" id="time"></p>
+    </div>
+  </section>
+</main>
 
 <script>
-// ===== CONFIG =====
-// Paste your Apps Script web app URL here (the one ending in /exec).
-// Leave it empty to play without a leaderboard.
-const API_URL = "https://script.google.com/macros/s/AKfycbzAixJywtc73M89Aai0mJWgtGWw9t8UnvpbsIU8LIN-1N9lNecZllLWdAyqqwhUzAc9/exec";
+"use strict";
+// Campaign is fixed: 100 hand-checked boards loaded from campaign-v1.json.
+// Region IDs drive the rules; colors are only presentation.
+const VERSION = "bouchedoku-campaign-v1";
+const KEY = VERSION;           // localStorage key, same as the offline preview
+const FACE = "assets/bouche-face.webp";
+const EMPTY = 0, FACE_T = 1, MARK = 2;
 
-// ===== BOARD CONSTANTS (6x6, boxes are 2 rows x 3 columns) =====
-const N = 6, BOX_R = 2, BOX_C = 3, SIZE = N * N;
-const MAX_LEVEL = 5;
-const CLUES_BY_LEVEL = [0, 22, 19, 16, 14, 12]; // index = level
-
-// ===== SEEDED RANDOM =====
-function hashStr(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function shuffle(arr, rng) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
-// ===== PEERS (cells that share a row, column, or box) =====
-function boxOf(i) {
-  const r = Math.floor(i / N), c = i % N;
-  return Math.floor(r / BOX_R) * (N / BOX_C) + Math.floor(c / BOX_C);
-}
-const PEERS = [];
-for (let i = 0; i < SIZE; i++) {
-  const list = [];
-  for (let j = 0; j < SIZE; j++) {
-    if (j === i) continue;
-    if (Math.floor(j / N) === Math.floor(i / N) || j % N === i % N || boxOf(j) === boxOf(i)) list.push(j);
-  }
-  PEERS.push(list);
-}
-function canPlace(g, i, v) {
-  for (const p of PEERS[i]) if (g[p] === v) return false;
-  return true;
-}
-
-// ===== GENERATOR =====
-function fillGrid(g, rng) {
-  const idx = g.indexOf(0);
-  if (idx < 0) return true;
-  for (const v of shuffle([1, 2, 3, 4, 5, 6], rng)) {
-    if (canPlace(g, idx, v)) {
-      g[idx] = v;
-      if (fillGrid(g, rng)) return true;
-      g[idx] = 0;
-    }
-  }
-  return false;
-}
-function countSolutions(g, limit) {
-  const idx = g.indexOf(0);
-  if (idx < 0) return 1;
-  let n = 0;
-  for (let v = 1; v <= N; v++) {
-    if (canPlace(g, idx, v)) {
-      g[idx] = v;
-      n += countSolutions(g, limit - n);
-      g[idx] = 0;
-      if (n >= limit) return n;
-    }
-  }
-  return n;
-}
-function generate(dateStr, level) {
-  const rng = mulberry32(hashStr(dateStr + "#" + level));
-  const solution = new Array(SIZE).fill(0);
-  fillGrid(solution, rng);
-  const puzzle = solution.slice();
-  const order = shuffle([...Array(SIZE).keys()], rng);
-  let clues = SIZE;
-  const target = CLUES_BY_LEVEL[level];
-  for (const i of order) {
-    if (clues <= target) break;
-    const keep = puzzle[i];
-    puzzle[i] = 0;
-    if (countSolutions(puzzle.slice(), 2) !== 1) puzzle[i] = keep; // removal broke uniqueness, undo
-    else clues--;
-  }
-  return { puzzle, solution };
-}
-
-// ===== STATE =====
-const today = (() => {
-  const d = new Date();
-  const p = n => String(n).padStart(2, "0");
-  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
-})();
-
-let level = 1, puzzle, solution, vals, selected = -1;
-let startTime = 0, elapsed = 0, timerId = null, done = false, submitted = false;
-
-// ===== DOM =====
 const $ = id => document.getElementById(id);
-const gridEl = $("grid"), cells = [];
+let campaign, LAST;
 
-for (let i = 0; i < SIZE; i++) {
-  const c = document.createElement("div");
-  c.className = "cell";
-  const r = Math.floor(i / N), col = i % N;
-  if (col % BOX_C === BOX_C - 1 && col !== N - 1) c.classList.add("rb");
-  if (r % BOX_R === BOX_R - 1 && r !== N - 1) c.classList.add("bb");
-  c.addEventListener("click", () => { selected = i; paint(); });
-  gridEl.appendChild(c);
-  cells.push(c);
+// ---------- saved state ----------
+function readSave() {
+  try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; }
+}
+let s;   // { name, last, level, attempts:{[level]:{tiles,base,done}}, showTime, zoom }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+
+// ---------- per-board state ----------
+let mode = FACE_T, b, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [];
+let base = 0, started = 0, running = false, done = false;
+
+// ---------- rules ----------
+function solve(g, n, limit = 2) {
+  const path = [], answers = [];
+  (function go(row, cols, regs, prev) {
+    if (answers.length >= limit) return;
+    if (row === n) { answers.push(path.slice()); return; }
+    for (let c = 0; c < n; c++) {
+      const i = row * n + c, cb = 1 << c, rb = 1 << g[i];
+      if ((cols & cb) || (regs & rb) || Math.abs(prev - c) <= 1) continue;
+      path[row] = i; go(row + 1, cols | cb, regs | rb, c);
+    }
+  })(0, 0, 0, -10);
+  return answers;
 }
 
-const padEl = $("pad");
-for (let v = 1; v <= N; v++) {
-  const b = document.createElement("button");
-  b.textContent = v;
-  b.addEventListener("click", () => enter(v));
-  padEl.appendChild(b);
-}
-const eraseBtn = document.createElement("button");
-eraseBtn.textContent = "X";
-eraseBtn.title = "Erase";
-eraseBtn.addEventListener("click", () => enter(0));
-padEl.appendChild(eraseBtn);
-
-const levelsEl = $("levels");
-for (let l = 1; l <= MAX_LEVEL; l++) {
-  const b = document.createElement("button");
-  b.textContent = l;
-  b.addEventListener("click", () => startLevel(l));
-  levelsEl.appendChild(b);
-}
-
-$("dateLabel").textContent = "Daily puzzle: " + today;
-
-// ===== GAMEPLAY =====
-function startLevel(l) {
-  level = l;
-  const g = generate(today, level);
-  puzzle = g.puzzle; solution = g.solution;
-  vals = puzzle.slice();
-  selected = -1; done = false; submitted = false;
-  elapsed = 0; startTime = Date.now();
-  clearInterval(timerId);
-  timerId = setInterval(tick, 250);
-  $("winPanel").classList.add("hidden");
-  $("msg").textContent = "";
-  $("submitBtn").disabled = false;
-  [...levelsEl.children].forEach((b, i) => b.classList.toggle("active", i + 1 === level));
-  $("lbLevel").textContent = "Level " + level;
-  paint();
-  loadBoard();
-}
-
-function enter(v) {
-  if (done || selected < 0 || puzzle[selected] !== 0) return;
-  vals[selected] = v;
-  paint();
-  if (vals.every((x, i) => x === solution[i])) win();
-}
-
-function conflicts() {
-  const bad = new Set();
-  for (let i = 0; i < SIZE; i++) {
-    if (!vals[i]) continue;
-    for (const p of PEERS[i]) if (vals[p] === vals[i]) { bad.add(i); break; }
+// Returns Map(cell -> Set of reasons) for every face that breaks a rule.
+// Adjacency uses row AND column distance, never linear index distance.
+function conflicts(faces) {
+  const bad = new Map();
+  const add = (i, why) => { if (!bad.has(i)) bad.set(i, new Set()); bad.get(i).add(why); };
+  for (let a = 0; a < faces.length; a++) for (let z = a + 1; z < faces.length; z++) {
+    const x = faces[a], y = faces[z];
+    const dr = Math.abs(((x / n) | 0) - ((y / n) | 0)), dc = Math.abs((x % n) - (y % n));
+    const why = [];
+    if (dr === 0) why.push("row");
+    if (dc === 0) why.push("column");
+    if (g[x] === g[y]) why.push("region");
+    if (dr <= 1 && dc <= 1) why.push("touch");
+    for (const w of why) { add(x, w); add(y, w); }
   }
   return bad;
 }
 
-function paint() {
-  const bad = conflicts();
-  const peerSet = selected >= 0 ? new Set(PEERS[selected]) : new Set();
-  for (let i = 0; i < SIZE; i++) {
-    const c = cells[i];
-    c.textContent = vals[i] || "";
-    c.classList.toggle("given", puzzle[i] !== 0);
-    c.classList.toggle("user", puzzle[i] === 0 && vals[i] !== 0);
-    c.classList.toggle("sel", i === selected);
-    c.classList.toggle("peer", peerSet.has(i));
-    c.classList.toggle("conflict", bad.has(i));
-  }
+function isSolved(t) {
+  const faces = t.flatMap((v, i) => v === FACE_T ? [i] : []);
+  return faces.length === n && conflicts(faces).size === 0;
 }
 
-function fmt(s) {
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-}
-function tick() {
-  if (done) return;
-  elapsed = Math.floor((Date.now() - startTime) / 1000);
-  $("timer").textContent = fmt(elapsed);
-}
-
-function win() {
-  done = true;
-  clearInterval(timerId);
-  elapsed = Math.floor((Date.now() - startTime) / 1000);
-  $("timer").textContent = fmt(elapsed);
-  $("winTime").textContent = "Level " + level + " cleared in " + fmt(elapsed) + ".";
-  try { $("name").value = localStorage.getItem("tigerdoku_name") || ""; } catch (e) {}
-  $("nextBtn").style.display = level < MAX_LEVEL ? "" : "none";
-  $("winPanel").classList.remove("hidden");
-  if (!API_URL) {
-    $("msg").textContent = "Leaderboard not connected yet (set API_URL).";
-    $("submitBtn").disabled = true;
-  }
-}
-
-// ===== LEADERBOARD =====
-async function submitScore() {
-  if (!API_URL || submitted) return;
-  const name = $("name").value.trim();
-  if (!name) { $("msg").textContent = "Enter a name first."; return; }
-  try { localStorage.setItem("tigerdoku_name", name); } catch (e) {}
-  $("submitBtn").disabled = true;
-  $("msg").textContent = "Submitting...";
-  try {
-    // text/plain avoids the CORS preflight that Apps Script can't answer
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ name, date: today, level, seconds: elapsed, solution: vals.join("") })
-    });
-    const data = await res.json();
-    if (data.ok) { submitted = true; $("msg").textContent = "Score saved."; loadBoard(); }
-    else { $("msg").textContent = "Rejected: " + (data.error || "unknown"); $("submitBtn").disabled = false; }
-  } catch (e) {
-    $("msg").textContent = "Couldn't reach the leaderboard. Try again.";
-    $("submitBtn").disabled = false;
-  }
-}
-
-async function loadBoard() {
-  const list = $("board");
-  if (!API_URL) { list.innerHTML = "<li>Leaderboard not connected yet.</li>"; return; }
-  list.innerHTML = "<li>Loading...</li>";
-  try {
-    const res = await fetch(API_URL + "?date=" + today + "&level=" + level);
-    const data = await res.json();
-    list.innerHTML = "";
-    if (!data.scores || !data.scores.length) { list.innerHTML = "<li>No scores yet. Be first.</li>"; return; }
-    for (const s of data.scores) {
-      const li = document.createElement("li");
-      li.textContent = s.name;
-      const t = document.createElement("span");
-      t.className = "t";
-      t.textContent = fmt(s.seconds);
-      li.appendChild(t);
-      list.appendChild(li);
+// Load-time sanity check of the fixed pack (no regeneration).
+function checkCampaign(c) {
+  if (!c || c.version !== VERSION || !Array.isArray(c.levels) || !c.levels.length) return "bad campaign file";
+  for (const [idx, L] of c.levels.entries()) {
+    const n = L.size;
+    if (L.level !== idx + 1 || !Number.isInteger(n) || n < 4 || n > 12) return "level " + (idx + 1) + " header";
+    if (!Array.isArray(L.regions) || L.regions.length !== n || L.regions.some(r => !Array.isArray(r) || r.length !== n)) return "level " + L.level + " shape";
+    const g = L.regions.flat();
+    for (let k = 0; k < n; k++) {
+      const first = g.indexOf(k);
+      if (first < 0) return "level " + L.level + " region " + k + " missing";
+      const seen = new Set([first]);
+      for (const x of seen) {
+        const r = (x / n) | 0, c = x % n;
+        for (const j of [r ? x - n : -1, r < n - 1 ? x + n : -1, c ? x - 1 : -1, c < n - 1 ? x + 1 : -1])
+          if (j >= 0 && g[j] === k) seen.add(j);
+      }
+      if (seen.size !== g.filter(v => v === k).length) return "level " + L.level + " region " + k + " split";
     }
-  } catch (e) {
-    list.innerHTML = "<li>Couldn't load scores.</li>";
+    if (g.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return "level " + L.level + " region id";
   }
+  return "";
 }
 
-$("submitBtn").addEventListener("click", submitScore);
-$("nextBtn").addEventListener("click", () => startLevel(level + 1));
+// ---------- timer (optional, local, never ranked) ----------
+function elapsed() { return base + (running ? Math.floor((Date.now() - started) / 1000) : 0); }
+function pauseClock() { base = elapsed(); running = false; }
+function resumeClock() { if (!done) { started = Date.now(); running = true; } }
+function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
-// ===== KEYBOARD =====
-document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT") return;
-  if (e.key >= "1" && e.key <= "6") enter(Number(e.key));
-  else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") enter(0);
-  else if (e.key.startsWith("Arrow")) {
+function store() {
+  s.attempts[s.level] = { tiles: tiles.slice(), base: elapsed(), done };
+  save();
+}
+
+// ---------- board setup ----------
+function faceImg() {
+  const i = new Image(); i.src = FACE; i.alt = ""; i.draggable = false; return i;
+}
+
+function start() {
+  b = campaign.levels[s.level - 1]; n = b.size; g = b.regions.flat();
+  sol = solve(g, n, 1)[0] || [];
+  const at = s.attempts[s.level] || {};
+  tiles = Array.isArray(at.tiles) && at.tiles.length === n * n
+    ? at.tiles.map(x => [EMPTY, FACE_T, MARK].includes(x) ? x : EMPTY)
+    : Array(n * n).fill(EMPTY);
+  // Recompute "done" from the tiles rather than trusting the saved flag.
+  done = isSolved(tiles);
+  base = Number.isFinite(at.base) && at.base >= 0 ? Math.floor(at.base) : 0;
+  running = false; resumeClock();
+  undo = []; hot = -1; cur = 0;
+
+  const grid = $("grid");
+  grid.replaceChildren();
+  grid.style.setProperty("--n", n);
+  $("frame").style.background = b.background || "#fff";
+  buttons = g.map((reg, i) => {
+    const r = (i / n) | 0, c = i % n;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "cell"; btn.tabIndex = -1;
+    btn.style.setProperty("--c", b.colors[reg]);
+    if (c === n - 1) btn.classList.add("lastc"); else if (g[i + 1] !== reg) btn.classList.add("wr");
+    if (r === n - 1) btn.classList.add("lastr"); else if (g[i + n] !== reg) btn.classList.add("wb");
+    btn.addEventListener("click", () => { cur = i; act(i, mode); });
+    btn.addEventListener("focus", () => { cur = i; roving(); });
+    grid.append(btn);
+    return btn;
+  });
+  roving();
+
+  $("lv").textContent = "Level " + s.level;
+  $("theme").textContent = b.theme + " · " + n + " × " + n;
+  $("artimg").src = b.art;
+  $("artimg").alt = "Board art for level " + s.level + ", " + n + " by " + n;
+  say(done ? "Level " + s.level + " already complete. Clear the board to replay it; your progress won't drop."
+           : "Level " + s.level + ", " + n + " by " + n + ". Place " + n + " faces.");
+  paint(); score(); store();
+}
+
+function roving() { buttons.forEach((btn, i) => btn.tabIndex = i === cur ? 0 : -1); }
+
+// ---------- moves ----------
+// m = FACE_T or MARK toggles; m = EMPTY clears.
+function act(i, m) {
+  if (done) { say("This level is complete. Use Clear board to replay it."); return; }
+  const was = tiles[i];
+  const now = m === EMPTY ? EMPTY : (was === m ? EMPTY : m);
+  if (now === was) return;
+  tiles[i] = now;
+  undo.push([[i, was]]);
+  hot = -1;
+  const where = "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
+  const msg = now === FACE_T ? "Face placed at " + where + "." : now === MARK ? where + " marked." : where + " cleared.";
+  paint(msg);
+  store();
+}
+
+function doUndo() {
+  if (done || !undo.length) return;
+  for (const [i, was] of undo.pop().reverse()) tiles[i] = was;
+  hot = -1; paint("Undone."); store();
+}
+
+function doClear() {
+  const changes = [];
+  tiles.forEach((v, i) => { if (v !== EMPTY) changes.push([i, v]); });
+  if (!changes.length && !done) return;
+  if (done) {
+    // Replay: fresh attempt. Campaign progress (s.last) is never lowered.
+    tiles = Array(n * n).fill(EMPTY); done = false; base = 0; undo = [];
+    running = false; resumeClock();
+  } else {
+    tiles.fill(EMPTY); undo.push(changes);
+  }
+  hot = -1; paint("Board cleared."); store();
+}
+
+function doHint() {
+  if (done || !sol.length) return;
+  const wrong = tiles.findIndex((v, i) => v === FACE_T && !sol.includes(i));
+  if (wrong >= 0) { hot = wrong; paint("Hint: the face on the dashed tile doesn't belong there."); }
+  else {
+    hot = sol.find(i => tiles[i] !== FACE_T) ?? -1;
+    paint(hot >= 0 ? "Hint: a face belongs on the dashed tile (row " + (((hot / n) | 0) + 1) + ", column " + (hot % n + 1) + ")." : "");
+  }
+  if (hot >= 0) { cur = hot; roving(); }
+}
+
+function setMode(m) {
+  mode = m;
+  $("place").setAttribute("aria-pressed", m === FACE_T);
+  $("mark").setAttribute("aria-pressed", m === MARK);
+}
+
+function setZoom(on) {
+  s.zoom = !!on; save();
+  $("frame").classList.toggle("zoom", s.zoom);
+  $("zoom").setAttribute("aria-pressed", s.zoom);
+  $("zoom").textContent = s.zoom ? "Fit board" : "Zoom in";
+}
+
+// ---------- rendering ----------
+const WHY = { row: "same row", column: "same column", region: "same color region", touch: "touching" };
+
+function say(t) { $("status").textContent = t; }
+
+function paint(msg) {
+  const faces = tiles.flatMap((v, i) => v === FACE_T ? [i] : []);
+  const bad = conflicts(faces);
+
+  if (!done && faces.length === n && bad.size === 0) {
+    done = true; pauseClock();
+    const before = s.last;
+    s.last = Math.max(s.last, s.level);         // idempotent: never lowers or double-counts
+    store(); score();
+    msg = s.level === LAST ? "Campaign complete. You cleared all " + LAST + " levels!"
+        : s.last > before ? "Level " + s.level + " complete! Level " + (s.level + 1) + " unlocked."
+        : "Level " + s.level + " complete again. Progress unchanged.";
+    setTimeout(() => { if (!$("next").hidden) $("next").focus(); }, 0);
+  }
+
+  buttons.forEach((btn, i) => {
+    const v = tiles[i], why = bad.get(i);
+    btn.classList.toggle("bad", !!why);
+    btn.classList.toggle("hot", i === hot);
+    btn.classList.toggle("marked", v === MARK);
+    btn.replaceChildren();
+    if (v === FACE_T) btn.append(faceImg());
+    else if (v === MARK) btn.textContent = "×";
+    btn.setAttribute("aria-label",
+      "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
+      (v === FACE_T ? "face" : v === MARK ? "marked" : "empty") +
+      (why ? ", conflict: " + [...why].map(w => WHY[w]).join(", ") : "") +
+      (i === hot ? ", hint" : ""));
+  });
+
+  $("undo").disabled = done || !undo.length;
+  $("hint").disabled = done;
+  $("clear").textContent = done ? "Replay board" : "Clear board";
+  $("next").hidden = !done || s.level >= LAST;
+  $("count").textContent = faces.length + " / " + n + " faces";
+
+  if (!done && bad.size) {
+    const kinds = new Set(); bad.forEach(w => w.forEach(x => kinds.add(WHY[x])));
+    msg = (msg ? msg + " " : "") + bad.size + " faces break a rule: " + [...kinds].join(", ") + ".";
+  }
+  if (msg !== undefined) say(msg);
+}
+
+function score() {
+  $("who").textContent = s.name || "You";        // textContent: names are never HTML
+  $("progress").textContent = s.last ? String(s.last) : "—";
+  const max = Math.min(s.last + 1, LAST);
+  $("levelpick").replaceChildren(...Array.from({ length: max }, (_, i) => {
+    const o = document.createElement("option");
+    o.value = i + 1;
+    o.textContent = "Level " + (i + 1) + " · " + campaign.levels[i].size + "×" + campaign.levels[i].size + (i < s.last ? " ✓" : "");
+    return o;
+  }));
+  $("levelpick").value = s.level;
+}
+
+function goLevel(l) {
+  if (!Number.isInteger(l) || l < 1 || l > Math.min(s.last + 1, LAST)) return;
+  store(); s.level = l; start();
+}
+
+// ---------- input ----------
+function wire() {
+  $("place").onclick = () => setMode(FACE_T);
+  $("mark").onclick = () => setMode(MARK);
+  $("undo").onclick = doUndo;
+  $("hint").onclick = doHint;
+  $("clear").onclick = doClear;
+  $("zoom").onclick = () => setZoom(!s.zoom);
+  $("next").onclick = () => { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } };
+  $("levelpick").onchange = e => goLevel(Number(e.target.value));
+  $("nameform").onsubmit = e => {
     e.preventDefault();
-    if (selected < 0) selected = 0;
-    else {
-      const r = Math.floor(selected / N), c = selected % N;
-      if (e.key === "ArrowUp" && r > 0) selected -= N;
-      if (e.key === "ArrowDown" && r < N - 1) selected += N;
-      if (e.key === "ArrowLeft" && c > 0) selected -= 1;
-      if (e.key === "ArrowRight" && c < N - 1) selected += 1;
-    }
-    paint();
-  }
-});
+    s.name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 32);
+    save(); score();
+  };
+  $("showtime").onchange = e => { s.showTime = e.target.checked; save(); tickTime(); };
 
-startLevel(1);
+  document.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.tagName === "INPUT" || t.tagName === "SELECT" || e.altKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey) { if (k === "z") { e.preventDefault(); doUndo(); } return; }
+    const onGrid = t.classList && t.classList.contains("cell");
+    const move = { arrowleft: [0, -1], arrowright: [0, 1], arrowup: [-1, 0], arrowdown: [1, 0] }[k];
+    if (move && onGrid) {
+      e.preventDefault();
+      const r = Math.min(n - 1, Math.max(0, ((cur / n) | 0) + move[0]));
+      const c = Math.min(n - 1, Math.max(0, (cur % n) + move[1]));
+      cur = r * n + c; roving(); buttons[cur].focus();
+      return;
+    }
+    if (onGrid && k === "home") { e.preventDefault(); cur -= cur % n; roving(); buttons[cur].focus(); return; }
+    if (onGrid && k === "end") { e.preventDefault(); cur += n - 1 - cur % n; roving(); buttons[cur].focus(); return; }
+    if (onGrid && k === "f") { e.preventDefault(); act(cur, FACE_T); }
+    else if (onGrid && k === "x") { e.preventDefault(); act(cur, MARK); }
+    else if (onGrid && (k === "backspace" || k === "delete")) { e.preventDefault(); act(cur, EMPTY); }
+    else if (k === "m") { setMode(mode === FACE_T ? MARK : FACE_T); say(mode === FACE_T ? "Tool: place face." : "Tool: mark ×."); }
+    else if (k === "u") doUndo();
+    else if (k === "h") doHint();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!tiles) return;
+    if (document.hidden) { pauseClock(); store(); } else resumeClock();
+  });
+  window.addEventListener("pagehide", () => { if (tiles) store(); });
+}
+
+function tickTime() {
+  $("time").hidden = !s.showTime;
+  if (s.showTime && tiles) $("time").textContent = "Time on this board: " + fmt(elapsed()) + (done ? " (finished)" : "");
+}
+
+// ---------- boot ----------
+async function boot() {
+  try {
+    const res = await fetch("campaign-v1.json", { cache: "no-cache" });
+    if (!res.ok) throw Error("HTTP " + res.status);
+    campaign = await res.json();
+    const err = checkCampaign(campaign);
+    if (err) throw Error(err);
+  } catch (e) {
+    $("app").innerHTML = '<section class="panel error"><h2>Couldn\'t load the puzzles.</h2><p class="sub">Open this page from a web server (not as a local file) and refresh.</p></section>';
+    console.error(e);
+    return;
+  }
+  LAST = campaign.levels.length;
+
+  const raw = readSave();
+  s = {
+    name: typeof raw.name === "string" ? raw.name.slice(0, 32) : "",
+    last: Number.isInteger(raw.last) ? Math.max(0, Math.min(LAST, raw.last)) : 0,
+    level: 1,
+    attempts: raw.attempts && typeof raw.attempts === "object" && !Array.isArray(raw.attempts) ? raw.attempts : {},
+    showTime: raw.showTime !== false,
+    zoom: raw.zoom === true
+  };
+  const maxOpen = Math.min(s.last + 1, LAST);
+  s.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxOpen ? raw.level : maxOpen;
+
+  $("name").value = s.name;
+  $("showtime").checked = s.showTime;
+  wire();
+  setZoom(s.zoom);
+  start();
+  setInterval(tickTime, 500);
+  tickTime();
+}
+boot();
 </script>
 </body>
 </html>
