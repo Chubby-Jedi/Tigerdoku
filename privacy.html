@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>BoucheDoku · Privacy</title>
+<link rel="icon" href="assets/bouche-face.webp" type="image/webp">
+<style>
+  :root { font-family: ui-rounded, system-ui, sans-serif; color: #432c3d; }
+  body {
+    margin: 0; min-height: 100svh; line-height: 1.55;
+    background:
+      radial-gradient(ellipse at 10% 0, #fedecb, transparent 48%),
+      radial-gradient(ellipse at 100% 100%, #e7d8f8, transparent 42%),
+      #f8f0ea;
+  }
+  main {
+    max-width: 720px; margin: 28px auto; padding: 22px 26px;
+    background: #fffaf6; border: 1px solid #f0dcd4; border-radius: 24px;
+    box-shadow: 0 14px 36px #5f284014;
+  }
+  h1 { letter-spacing: -.04em; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 24px 0 6px; }
+  .sub { color: #79576c; margin: 0 0 14px; }
+  a { color: #673360; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eddae2; vertical-align: top; }
+  th { font-size: 13px; color: #794b69; }
+  @media (max-width: 700px) { main { margin: 10px; padding: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy</h1>
+  <p class="sub">BoucheDoku is a free hobby puzzle game. Short version: play without signing in and nothing leaves your device. Sign in and the shared leaderboard keeps your nickname and your last completed level. That's it.</p>
+
+  <h2>Playing without signing in</h2>
+  <p>Your progress, the board you're working on, your settings and any name you type are saved in your own browser's local storage. Nothing is sent anywhere. Clearing this site's data in your browser deletes it.</p>
+
+  <h2>Signing in to the shared leaderboard</h2>
+  <p>Sign-in uses your Google account through <a href="https://supabase.com/privacy">Supabase</a>, which hosts the leaderboard. Google tells Supabase your account's email and basic profile so it can recognize you next time. The game never shows your email, never puts it on the leaderboard, and never asks Google for anything beyond sign-in.</p>
+
+  <table>
+    <thead><tr><th>What</th><th>Why</th><th>Who can see it</th></tr></thead>
+    <tbody>
+      <tr><td>An account ID (a random code)</td><td>To keep your row yours, even if you change your nickname</td><td>Nobody, it's never shown</td></tr>
+      <tr><td>The nickname you choose</td><td>To show on the leaderboard</td><td>Everyone</td></tr>
+      <tr><td>Your last completed level</td><td>To rank the leaderboard</td><td>Everyone</td></tr>
+      <tr><td>Your sign-in record (email, sign-in times), kept by Supabase Auth</td><td>So sign-in works</td><td>Only the site owner, in the Supabase dashboard</td></tr>
+    </tbody>
+  </table>
+
+  <p>No solve times, no move history, no ads, no analytics, no tracking cookies. Supabase keeps a sign-in session in your browser's storage so you stay signed in. Nothing is sold or shared with anyone else.</p>
+  <p>Use a nickname, not your real name: nicknames are public.</p>
+
+  <h2>Deleting your data</h2>
+  <p>Signed in, click <strong>Remove me from the leaderboard</strong> in the game. That deletes your nickname and level right away. To delete the sign-in record too, open a "security contact request" issue on the <a href="https://github.com/Chubby-Jedi/Tigerdoku/issues">project's GitHub page</a> (no personal details needed in the issue) and it will be removed. You can also revoke the game's access any time in your Google account under Security → Third-party connections.</p>
+
+  <h2>Changes</h2>
+  <p>If this changes, this page changes first. Last updated December 2026.</p>
+
+  <p><a href="./">← Back to the game</a></p>
+</main>
+</body>
+</html>
