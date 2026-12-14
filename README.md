@@ -9,6 +9,7 @@ Place exactly one face in every row, every column and every color region. Faces 
 - **One campaign, mixed sizes.** Sizes jump around instead of climbing: 5, 12, 7, 10, 12, 8, 11, 7, … The same fixed order for everyone.
 - **The original small-to-big order is retired.** Its saves (browser key `bouchedoku-campaign-v1`) and server scores are archived untouched, but never loaded, shown or counted as mixed clears. Returning players start the mixed campaign at Level 1 unless they've already played it.
 - **Tap once for an X, twice for a Bouche**, tap a marked tile to clear it. Undo, Hint and Clear board work on touch or keyboard.
+- **Drag to mark:** hold the mouse button or swipe one finger across the board to put an X on every empty square you pass. Faces and existing Xs are skipped, and one drag is one Undo. (With game zoom on, a finger pans the board instead; the mouse still paints.)
 - **Three lives per attempt**, shown as pixel hearts. A Bouche on a square outside the board's one solution is rejected and costs a life; X, clear, Undo and Hint are free. At zero the board locks until **Restart level** (same puzzle, empty grid, three lives; hints stay spent, progress unchanged). Lives are saved with the board, so reloading or Clear board doesn't refill them.
 - **One hint per board.** It outlines one correct tile. Undo, Clear board, reload or replay don't give it back, and a hint recorded on a board earlier still counts; signed in, the account remembers it across devices.
 - **Zoom in** on big boards to pan around on a phone.

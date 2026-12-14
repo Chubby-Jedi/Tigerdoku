@@ -78,6 +78,7 @@
   }
   .howto h2 { font-size: 15px; margin: 0 0 4px; letter-spacing: -.01em; }
   .howto ol { margin: 0; padding-left: 1.3em; font-size: 15px; line-height: 1.45; font-weight: 600; }
+  .legend.tip { margin-top: 2px; font-weight: 600; }
   .legend {
     margin-top: 8px; font-size: 13px; font-weight: 700; color: #6b4060; text-align: center;
   }
@@ -89,7 +90,8 @@
   }
   .frame.zoom { overflow: auto; max-height: 64svh; overscroll-behavior: contain; }
   .grid {
-    touch-action: manipulation;   /* no double-tap zoom on the board; pinch zoom still works */
+    touch-action: pinch-zoom;     /* one-finger swipes paint X here; pinch zoom still works, no double-tap zoom */
+    user-select: none; -webkit-user-select: none;
     display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     border: 3px solid var(--wall); border-radius: 10px; overflow: hidden;
     background: #ffffffb0;          /* any sub-pixel gap reads as a light divider, never a dark line */
@@ -102,8 +104,10 @@
     border-right: 1px solid #ffffffb0; border-bottom: 1px solid #ffffffb0;
     background: var(--c);
     font-size: clamp(14px, 4vw, 28px); font-weight: 900; color: #fff;
-    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent;
   }
+  /* Zoomed in, one finger pans the board as before (touch painting is off there). */
+  .frame.zoom .grid, .frame.zoom .cell { touch-action: manipulation; }
   /* thick dark line wherever two different regions meet (shape, not only color) */
   .cell.lastc { border-right: 0; }
   .cell.lastr { border-bottom: 0; }
@@ -211,6 +215,7 @@
       <div class="grid" id="grid" role="group" aria-label="Puzzle board" aria-describedby="rules"></div>
     </div>
     <p class="legend" id="legend">Once: X · Twice: Bouche · Tap a marked tile to clear.</p>
+    <p class="legend tip" id="dragtip">Drag across empty squares to mark them with X.</p>
     <div class="actions">
       <button type="button" id="undo">Undo</button>
       <button type="button" id="hint">Hint (1 left)</button>
@@ -465,7 +470,7 @@ function faceImg() {
 }
 
 function start() {
-  cancelTap();
+  cancelTap(); drag = null; ttap = null;
   b = boardFor(R, s.level); boardId = boardIdOf(b); n = b.size; g = b.regions.flat();
   sol = solve(g, n, 1)[0] || [];
   const at = s.attempts[akey(R, s.level)] || {};
@@ -522,6 +527,93 @@ const freshTiles = () => { const t = Array(n * n).fill(EMPTY); for (const c of g
 
 function roving() { buttons.forEach((btn, i) => btn.tabIndex = i === cur ? 0 : -1); }
 
+// ---------- drag to mark ----------
+// Hold and drag (mouse) or swipe one finger (touch) to put X on every empty
+// square crossed. Nothing happens until the pointer reaches a second square;
+// faces (starter or not) and existing Xs are skipped. One drag = one Undo step,
+// saved on release, cancel or interruption. Never places or clears a face.
+let drag = null;              // { id, last, x, y, changes:[[i, was]], moved }
+let swallowClickUntil = 0;    // the click a drag's release fires must not act as a tap
+
+function cellAt(x, y) {
+  const a = buttons[0].getBoundingClientRect(), z = buttons[n * n - 1].getBoundingClientRect();
+  const w = (z.right - a.left) / n, h = (z.bottom - a.top) / n;
+  if (x < a.left || y < a.top || x >= z.right || y >= z.bottom) return -1;
+  return Math.min(n - 1, ((y - a.top) / h) | 0) * n + Math.min(n - 1, ((x - a.left) / w) | 0);
+}
+
+function dragMark(i) {
+  if (i < 0 || tiles[i] !== EMPTY || givens.has(i)) return false;
+  tiles[i] = MARK; drag.changes.push([i, EMPTY]); return true;
+}
+
+function dragDown(e) {
+  if (drag || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+  if (done || out() || !buttons.length) return;
+  if (e.pointerType !== "mouse" && m.zoom) return;          // zoomed: a finger pans the board
+  const i = cellAt(e.clientX, e.clientY);
+  if (i < 0) return;
+  drag = { id: e.pointerId, last: i, x: e.clientX, y: e.clientY, changes: [], moved: false };
+  // No pointer capture: a plain click must still land on its square, and the
+  // window-level listeners below keep the drag going outside the board.
+}
+
+function dragMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  let changed = false;
+  for (const p of pts.length ? pts : [e]) {
+    // Walk from the last point in small steps so a fast sweep can't skip a square.
+    const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+    const step = buttons[0].getBoundingClientRect().width / 4 || 4;
+    const k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step));
+    for (let j = 1; j <= k; j++) {
+      const c = cellAt(drag.x + dx * j / k, drag.y + dy * j / k);
+      if (c < 0 || c === drag.last) continue;
+      if (!drag.moved) {
+        drag.moved = true; cancelTap();
+        changed = dragMark(drag.last) || changed;
+      }
+      changed = dragMark(c) || changed;
+      drag.last = c;
+    }
+    drag.x = p.clientX; drag.y = p.clientY;
+  }
+  if (changed) paint();
+}
+
+// Touch taps are taken from the finger lifting, not from the browser's click:
+// right after a fast swipe the browser may swallow the next tap's click
+// (it treats that tap as "stop the fling"). The click that does follow is ignored.
+let ttap = null;                    // { id, i } finger down on square i
+let touchClickUntil = 0;
+function touchDown(e) {
+  if (e.pointerType !== "touch" || !e.isPrimary) return;
+  const i = cellAt(e.clientX, e.clientY);
+  ttap = i < 0 ? null : { id: e.pointerId, i };
+}
+function pointerUp(e) {
+  const moved = !!(drag && e.pointerId === drag.id && drag.moved);
+  if (drag && e.pointerId === drag.id) finishDrag(e);
+  if (!ttap || e.pointerId !== ttap.id) return;
+  const i = ttap.i; ttap = null;
+  if (moved || cellAt(e.clientX, e.clientY) !== i) return;
+  touchClickUntil = Date.now() + 800;
+  cur = i; tap(i, { detail: 1 });
+}
+
+// End the drag and keep what it marked (release, cancel, lost capture, level change...).
+function finishDrag(release) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) return;                                    // just a tap: the click handles it
+  // Only a release over the board fires a click there that must be ignored.
+  // (A finger that moved fires no click, so touch needs nothing here.)
+  if (release && release.pointerType !== "touch" && release.target instanceof Node && $("grid").contains(release.target))
+    swallowClickUntil = Date.now() + 350;
+  if (d.changes.length) { undo.push(d.changes); paint(d.changes.length + (d.changes.length === 1 ? " square" : " squares") + " marked with X."); store(); }
+}
+
 // ---------- moves ----------
 const OUT_MSG = "Out of lives. Restart this level to try again.";
 // Tiles: one tap/click = X on an empty tile, or clear an X/face.
@@ -575,7 +667,7 @@ function wrongFace(i) {
 // Same puzzle, empty grid, fresh timer, three lives, no undo history.
 // Spent hints, clears, rankings and unlocks are untouched.
 function doRestart() {
-  cancelTap();
+  finishDrag(); cancelTap();
   if (!out()) return;
   tiles = freshTiles(); lives = LIVES; done = false; base = 0; undo = [];   // same starter faces
   running = false; resumeClock();
@@ -584,14 +676,14 @@ function doRestart() {
 }
 
 function doUndo() {
-  cancelTap();
+  finishDrag(); cancelTap();
   if (done || out() || !undo.length) return;
   for (const [i, was] of undo.pop().reverse()) tiles[i] = was;
   hot = -1; paint("Undone."); store();
 }
 
 function doClear() {
-  cancelTap();
+  finishDrag(); cancelTap();
   if (out()) { say(OUT_MSG); return; }
   const changes = [];
   tiles.forEach((v, i) => { if (v !== EMPTY && !givens.has(i)) changes.push([i, v]); });
@@ -615,7 +707,7 @@ const hintUsed = id => Object.prototype.hasOwnProperty.call(m.hints, id);
 const cellName = i => "row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
 
 async function doHint() {
-  flushTap();
+  finishDrag(); flushTap();
   const id = boardId, board = b.level;
   if (done || out() || hintBusy || hintUsed(id)) return;
   const target = sol.find(i => tiles[i] !== FACE_T);
@@ -717,7 +809,7 @@ function score() {
 
 function goLevel(l) {
   if (!Number.isInteger(l) || l < 1 || l > Math.min(s.last + 1, LAST)) return;
-  store(); s.level = l; start();
+  finishDrag(); store(); s.level = l; start();
 }
 
 // ---------- input ----------
@@ -740,7 +832,22 @@ function wire() {
   $("deleteme").onclick = deleteMe;
   $("showtime").onchange = e => { m.showTime = e.target.checked; save(); tickTime(); };
 
+  const grid = $("grid");
+  grid.addEventListener("pointerdown", e => { touchDown(e); dragDown(e); });
+  // The click fired by a drag's release (on a square or on the grid) is not a tap,
+  // and a touch tap was already handled when the finger lifted.
+  grid.addEventListener("click", e => {
+    if (Date.now() < swallowClickUntil || Date.now() < touchClickUntil) { e.stopPropagation(); e.preventDefault(); }
+    swallowClickUntil = 0;
+  }, true);
+  window.addEventListener("pointermove", dragMove);
+  window.addEventListener("pointerup", pointerUp);
+  document.addEventListener("click", e => { if (!$("grid").contains(e.target)) swallowClickUntil = 0; }, true);
+  window.addEventListener("pointercancel", e => { if (ttap && e.pointerId === ttap.id) ttap = null; if (drag && e.pointerId === drag.id) finishDrag(); });
+  window.addEventListener("blur", () => { ttap = null; finishDrag(); });
+
   document.addEventListener("keydown", e => {
+    if (drag) finishDrag();
     const t = e.target;
     if (t.tagName === "INPUT" || t.tagName === "SELECT" || e.altKey || e.metaKey) return;
     const k = e.key.toLowerCase();
@@ -765,9 +872,9 @@ function wire() {
 
   document.addEventListener("visibilitychange", () => {
     if (!tiles) return;
-    if (document.hidden) { pauseClock(); store(); } else resumeClock();
+    if (document.hidden) { finishDrag(); pauseClock(); store(); } else resumeClock();
   });
-  window.addEventListener("pagehide", () => { if (tiles) store(); });
+  window.addEventListener("pagehide", () => { if (tiles) { finishDrag(); store(); } });
 }
 
 function tickTime() {
