@@ -209,16 +209,7 @@
   </section>
 
   <section class="panel side" aria-label="Campaign progress">
-    <div class="runline">
-      <label for="runpick"><strong>Campaign</strong></label>
-      <p class="sub"><select id="runpick">
-        <option value="mixed-v2">Mixed sizes</option>
-        <option value="classic-v1">Original order</option>
-      </select></p>
-      <p class="sub tiny" id="runnote"></p>
-    </div>
-    <div class="aside-line">
-    <div class="tag" id="lbtag">Mixed sizes</div>
+    <div class="tag">Campaign progress</div>
     <h2>Leaderboard</h2>
     <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
     <div id="account" hidden>
@@ -240,7 +231,6 @@
       <button type="button" class="linkish" id="signout">Sign out</button> ·
       <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
     </p>
-    </div>
 
     <div class="aside-line">
       <label for="levelpick"><strong>Jump to unlocked level</strong></label>
@@ -266,11 +256,11 @@ const MIXED = "bouchedoku-campaign-mixed-v2";
 const META_KEY = "bouchedoku-meta-v2";      // current run, settings, hints used
 const FACE = "assets/bouche-face.webp";
 const EMPTY = 0, FACE_T = 1, MARK = 2;
-// classic-v1 keeps the original save key and format (attempts by level),
-// so saves from before the mixed order existed load unchanged.
+// Mixed sizes is the only campaign. The original-order save (localStorage
+// key CATALOG) and its server scores are archived: never loaded as progress,
+// never written, never uploaded. Only its settings are read, once.
 const RUNS = {
-  "mixed-v2":   { id: "mixed-v2",   key: MIXED,   label: "Mixed sizes",    order: null },
-  "classic-v1": { id: "classic-v1", key: CATALOG, label: "Original order", order: null }
+  "mixed-v2": { id: "mixed-v2", key: MIXED, label: "Mixed sizes", order: null }
 };
 
 const $ = id => document.getElementById(id);
@@ -281,15 +271,13 @@ function readJSON(key) {
   try { const v = JSON.parse(localStorage.getItem(key) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
   catch { return {}; }
 }
-let m;            // { run, name, showTime, zoom, hints:{[boardId]: cell} }  shared by both runs
+let m;            // { name, showTime, zoom, hints:{[boardId]: cell} }
 const saves = {}; // run id -> { last, level, attempts:{[key]:{tiles,base,done}}, proofs:{[key]:[cells]} }
 let R, s;         // current run and its save
 function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch {} }
 function saveRun(run) {
   const v = saves[run.id];
-  const out = run.id === "classic-v1"
-    ? { name: m.name, last: v.last, level: v.level, attempts: v.attempts, proofs: v.proofs, showTime: m.showTime, zoom: m.zoom }
-    : { version: MIXED, last: v.last, level: v.level, attempts: v.attempts, proofs: v.proofs };
+  const out = { version: MIXED, last: v.last, level: v.level, attempts: v.attempts, proofs: v.proofs };
   try { localStorage.setItem(run.key, JSON.stringify(out)); } catch {}
 }
 function save() { saveRun(R); saveMeta(); }
@@ -297,7 +285,7 @@ function save() { saveRun(R); saveMeta(); }
 // Board for a level of a run, its stable ID, and the key its tiles are saved under.
 const boardFor = (run, level) => campaign.levels[run.order[level - 1] - 1];
 const boardIdOf = L => "board-" + String(L.level).padStart(3, "0");
-const akey = (run, level) => run.id === "classic-v1" ? level : boardIdOf(boardFor(run, level));
+const akey = (run, level) => boardIdOf(boardFor(run, level));
 
 // ---------- per-board state ----------
 let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
@@ -520,7 +508,7 @@ function doClear() {
 }
 
 // One hint per board, recorded by board ID (so Undo, Clear, reload, replay
-// or meeting the same board in the other run never gives it back). Signed in,
+// never gives it back; hints recorded before, in the original order, still count). Signed in,
 // the account records it first, so another device can't spend it again.
 const hintUsed = id => Object.prototype.hasOwnProperty.call(m.hints, id);
 const cellName = i => "row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
@@ -610,7 +598,6 @@ function paint(msg) {
 
 function score() {
   renderBoard();
-  renderRuns();
   const max = Math.min(s.last + 1, LAST);
   $("levelpick").replaceChildren(...Array.from({ length: max }, (_, i) => {
     const o = document.createElement("option");
@@ -619,25 +606,6 @@ function score() {
     return o;
   }));
   $("levelpick").value = s.level;
-}
-
-function renderRuns() {
-  $("runpick").value = R.id;
-  $("lbtag").textContent = R.label;
-  const lv = run => saves[run.id].last ? "last completed level " + saves[run.id].last : "not started";
-  $("runnote").textContent = "Mixed sizes: " + lv(RUNS["mixed-v2"]) + ". Original order: " + lv(RUNS["classic-v1"]) +
-    ". Each keeps its own levels and leaderboard; switching erases nothing.";
-}
-
-// Switch between the two runs. Both saves stay; nothing is copied between them.
-function switchRun(id) {
-  if (!RUNS[id] || id === R.id) return;
-  store();
-  R = RUNS[id]; s = saves[id]; m.run = id; save();
-  online.rows = null;
-  start();
-  renderSync();
-  refreshBoard();
 }
 
 function goLevel(l) {
@@ -663,7 +631,6 @@ function wire() {
   $("signout").onclick = signOut;
   $("deleteme").onclick = deleteMe;
   $("showtime").onchange = e => { m.showTime = e.target.checked; save(); tickTime(); };
-  $("runpick").onchange = e => switchRun(e.target.value);
 
   document.addEventListener("keydown", e => {
     const t = e.target;
@@ -731,7 +698,6 @@ async function boot() {
     const order = await ord.json();
     const err = checkCampaign(campaign) || checkOrder(order, campaign);
     if (err) throw Error(err);
-    RUNS["classic-v1"].order = campaign.levels.map(L => L.level);
     RUNS["mixed-v2"].order = order.levels.map(e => e.sourceLevel);
   } catch (e) {
     $("app").innerHTML = '<section class="panel error"><h2>Couldn\'t load the puzzles.</h2><p class="sub">Open this page from a web server (not as a local file) and refresh.</p></section>';
@@ -741,14 +707,13 @@ async function boot() {
   LAST = campaign.levels.length;
 
   const legacy = readJSON(CATALOG), meta = readJSON(META_KEY);
-  for (const run of Object.values(RUNS)) saves[run.id] = loadRun(run, run.id === "classic-v1" ? legacy : readJSON(run.key));
-  // Settings carry over from the original save the first time.
-  const src = RUNS[meta.run] ? meta : legacy;
+  for (const run of Object.values(RUNS)) saves[run.id] = loadRun(run, readJSON(run.key));
+  // Settings (not progress) carry over from the original save the first time.
+  const pick = k => k in meta ? meta[k] : legacy[k];
   m = {
-    run: meta.run,
-    name: typeof src.name === "string" ? src.name.slice(0, 32) : "",
-    showTime: src.showTime !== false,
-    zoom: src.zoom === true,
+    name: typeof pick("name") === "string" ? pick("name").slice(0, 32) : "",
+    showTime: pick("showTime") !== false,
+    zoom: pick("zoom") === true,
     hints: {}
   };
   // Hints only ever come from a recorded use; nothing is guessed.
@@ -757,13 +722,8 @@ async function boot() {
     const id = boardIdOf(L), c = rh[id];
     if (Number.isInteger(c) && c >= 0 && c < L.size * L.size) m.hints[id] = c;
   }
-  // Players with an original-order game keep it; new players start mixed.
-  if (!RUNS[m.run]) {
-    const t = legacy.attempts && typeof legacy.attempts === "object" ? Object.values(legacy.attempts) : [];
-    const begun = saves["classic-v1"].last > 0 || t.some(a => a && Array.isArray(a.tiles) && a.tiles.some(Boolean));
-    m.run = begun ? "classic-v1" : "mixed-v2";
-  }
-  R = RUNS[m.run]; s = saves[R.id];
+  // Everyone plays Mixed sizes, whatever an old save or preference says.
+  R = RUNS["mixed-v2"]; s = saves[R.id];
 
   $("name").value = m.name;
   $("showtime").checked = m.showTime;
@@ -943,12 +903,10 @@ async function syncHints(server) {
 function renderSync() {
   if (!online.user || !online.me) return;
   const mine = online.me.runs[R.id] || { level: 0 };
-  const other = Object.values(RUNS).find(r => r !== R);
   const lvl = mine.level;
   let t = online.problem[R.id]
     || (s.last > lvl ? "Saved up to level " + lvl + ". Replay level " + (lvl + 1) + " on this device to add the rest."
     : lvl ? "Saved: last completed level " + lvl + "." : "Signed in. Solve level 1 to get on this board.");
-  if (online.problem[other.id]) t += " " + other.label + ": " + online.problem[other.id];
   setSync(t);
 }
 

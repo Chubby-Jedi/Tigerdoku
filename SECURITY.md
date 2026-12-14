@@ -46,7 +46,7 @@ Out of scope:
 
 - Without signing in, nothing is sent anywhere. Progress, the in-progress board, settings and an optional local name stay in your browser's local storage.
 - Signing in uses Google through Supabase Auth. Supabase keeps the account's email and sign-in record; it is never shown on the leaderboard or sent to the page by the game's functions.
-- The leaderboard stores only: account ID, the nickname you choose, your last completed level in each campaign, and which boards you've used your hint on (board number and the tile shown). Rank, nickname and level are public; hint records aren't shown to anyone. No dates, times, or solve history.
+- The leaderboard stores only: account ID, the nickname you choose, your last completed level (mixed campaign, plus archived scores from the retired original order), and which boards you've used your hint on (board number and the tile shown). Rank, nickname and level are public; hint records aren't shown to anyone. No dates, times, or solve history.
 - No analytics. Supabase sets its own session storage for sign-in.
 - **Remove me from the leaderboard** deletes your row. To delete the sign-in record as well, ask me through the private channel above.
 
