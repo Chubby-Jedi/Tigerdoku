@@ -15,10 +15,9 @@ Place exactly one face in every row, every column and every color region. Faces 
 | --- | --- |
 | `index.html` | The game. |
 | `campaign-v1.json` | The 100 boards (`bouchedoku-campaign-v1`). Region IDs drive the rules; colors are presentation. Don't regenerate. |
-| `boards/level-NNN.svg` | Level art, one per board (not linked from the game). |
 | `assets/bouche-face.webp` | The face token. |
 | `tools/engine.cjs` | Reference solver and conflict checker. |
-| `tools/check-campaign.cjs` | Checks all boards: one connected region per ID, exactly one solution, art present, no duplicates. |
+| `tools/check-campaign.cjs` | Checks all boards: one connected region per ID, exactly one solution, no duplicates. |
 
 Run the board check with:
 

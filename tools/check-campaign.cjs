@@ -1,6 +1,6 @@
 // Checks every board in campaign-v1.json: order, shape, region IDs,
-// one connected region per ID, exactly one solution, art file present,
-// and no duplicate geometry.
+// one connected region per ID, exactly one solution, and no duplicate
+// geometry. (The `art` fields name board images that are no longer shipped.)
 // Usage (from the repo root): node tools/check-campaign.cjs
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -29,8 +29,6 @@ c.levels.forEach((L, idx) => {
   const sols = eng.solve(g, n, 2);
   if (sols.length !== 1) errs.push(tag + ": " + sols.length + " solutions (need exactly 1)");
   else if (eng.clashes(g, n, sols[0]).size) errs.push(tag + ": solver answer breaks a rule");
-  const art = path.join(root, L.art);
-  if (!fs.existsSync(art)) errs.push(tag + ": missing art " + L.art);
   const key = n + ":" + g.join(",");
   if (seen.has(key)) errs.push(tag + ": duplicate geometry");
   seen.add(key);
