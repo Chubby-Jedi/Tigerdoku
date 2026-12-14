@@ -245,7 +245,7 @@
 </main>
 <footer class="foot"><a href="privacy.html">Privacy</a> · <a href="gallery.html">All 100 boards</a></footer>
 
-<script src="leaderboard-config.js"></script>
+<script src="leaderboard-config.js?v=2"></script>
 <script>
 "use strict";
 // Campaign is fixed: 100 hand-checked boards loaded from campaign-v1.json.
@@ -395,7 +395,7 @@ function start() {
   $("theme").textContent = b.theme + " · " + n + " × " + n;
   $("artimg").src = b.art;
   $("artimg").alt = "Board art for level " + s.level + ", " + n + " by " + n;
-  say(done ? "Level " + s.level + " already complete. Clear the board to replay it; your progress won't drop."
+  say(done ? "Level " + s.level + " already complete. Use Replay board to play it again; your progress won't drop."
            : "Level " + s.level + ", " + n + " by " + n + ". Place " + n + " faces.");
   paint(); score(); store();
 }
@@ -405,7 +405,7 @@ function roving() { buttons.forEach((btn, i) => btn.tabIndex = i === cur ? 0 : -
 // ---------- moves ----------
 // m = FACE_T or MARK toggles; m = EMPTY clears.
 function act(i, m) {
-  if (done) { say("This level is complete. Use Clear board to replay it."); return; }
+  if (done) { say("This level is complete. Use Replay board to play it again."); return; }
   const was = tiles[i];
   const now = m === EMPTY ? EMPTY : (was === m ? EMPTY : m);
   if (now === was) return;
