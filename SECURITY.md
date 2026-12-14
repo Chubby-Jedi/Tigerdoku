@@ -1,6 +1,6 @@
 # Security Policy
 
-Tigerdoku is a small hobby project: a static game hosted on GitHub Pages with a Google Apps Script back end that stores leaderboard scores in a Google Sheet. This policy explains how to report a problem and what to expect.
+BoucheDoku is a small hobby project: a static puzzle game hosted on GitHub Pages. It currently has **no back end**. This policy explains how to report a problem and what to expect.
 
 ## Reporting a vulnerability
 
@@ -25,42 +25,30 @@ This is a solo hobby project with no bug bounty. Good-faith reports are apprecia
 In scope:
 
 - The game page (index.html) and its JavaScript.
-- The leaderboard endpoint, meaning anything that lets someone read data they should not see, write to the sheet in a way the validation should block, or break the script for other players.
 - Anything in this repository that exposes a secret, credential, or personal data.
 
 Out of scope:
 
-- Fake or inflated leaderboard scores. Times are reported by the browser, so a determined person can post a believable fake time with a valid grid. I know about this, and I remove junk rows by hand.
-- Spam or flooding of the public endpoint, and Apps Script quota limits. Volume-based abuse is handled by deleting rows and, if needed, redeploying the script.
-- Denial of service against GitHub Pages or Google services. Report those to GitHub or Google.
+- Editing your own browser storage to unlock levels. Progress is local only and affects nobody else.
+- Denial of service against GitHub Pages. Report that to GitHub.
 - Social engineering, physical attacks, and automated scanner output with no demonstrated impact.
-- Issues that need a compromised browser, device, or Google account.
 
 ## What is public by design
 
-This repository is public, and so is everything the browser needs to run the game. Please do not report these as vulnerabilities:
-
-- The Apps Script web app URL in index.html. The browser has to know it to submit and load scores.
-- The scoring and puzzle-generation logic. Puzzles are generated from the date, so everyone gets the same board.
-- The validation rules in the back end (name length, minimum solve time, valid grid check).
+- The puzzle boards, their solutions (any solver can find them), and the face token image.
+- All game logic.
 
 ## Data handling
 
-- The only data collected is the name a player chooses to type, the level, the date, and the solve time. Use a nickname, not a real name.
-- Names and times appear on a public leaderboard.
-- Nothing is collected beyond that: no accounts, no emails, no analytics, no cookies. The game may keep your last-used name in your own browser storage so you do not have to retype it.
-- To have a score or name removed, contact me through the private channel above and I will delete the row from the sheet.
+- Nothing is sent anywhere. There are no accounts, analytics, or cookies.
+- Your progress, in-progress board, optional display name and settings are kept in your own browser's local storage. Clearing site data removes them.
 
-## Hardening in place
+## Shared leaderboard (not built yet)
 
-- The back end validates every submission: name length and characters, date format, level range, a minimum plausible solve time, and that the submitted grid is a complete valid solution.
-- Names are stripped of special characters before being written to the sheet, which blocks spreadsheet formula injection.
-- Writes are serialized with a script lock so simultaneous submissions do not overwrite each other.
-- The script only has access to its own Google Sheet.
-- No API keys, passwords, or tokens are stored in this repository.
+A shared leaderboard must not trust the browser. Before one goes live it needs:
 
-## Maintainer notes
-
-- Never commit credentials. If one is ever committed by mistake, rotate it immediately, because deleting the file does not remove it from git history.
-- After any change to the Apps Script code, redeploy as a new version or the live URL keeps serving the old code.
-- Review the Scores sheet periodically and delete junk or abusive rows.
+- Real player accounts with a stable account ID (names are display only, never identity).
+- Authenticated save/score requests.
+- Server-side checks that the submitted placements solve the fixed campaign board, and that the level is the player's next unlocked level. A claimed level number is never proof.
+- Idempotent writes: retrying a recorded completion changes nothing; replaying an earlier level never lowers progress.
+- Names rendered as text, and no contact info stored or shown.
