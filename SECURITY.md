@@ -1,6 +1,6 @@
 # Security Policy
 
-BoucheDoku is a small hobby project: a static puzzle game hosted on GitHub Pages. It currently has **no back end**. This policy explains how to report a problem and what to expect.
+BoucheDoku is a small hobby project: a static puzzle game hosted on GitHub Pages, with an optional shared leaderboard on Supabase (Postgres plus Google sign-in). This policy explains how to report a problem and what to expect.
 
 ## Reporting a vulnerability
 
@@ -25,30 +25,35 @@ This is a solo hobby project with no bug bounty. Good-faith reports are apprecia
 In scope:
 
 - The game page (index.html) and its JavaScript.
+- The leaderboard database functions in `supabase/schema.sql`: anything that lets someone record a level without a valid solve, skip levels, change another player's row, lower someone's progress, or read data beyond rank, nickname and level.
 - Anything in this repository that exposes a secret, credential, or personal data.
 
 Out of scope:
 
-- Editing your own browser storage to unlock levels. Progress is local only and affects nobody else.
+- Editing your own browser storage to unlock levels locally. The server re-checks everything, so this doesn't reach the shared board.
+- Solving boards with a computer solver. Every board has a known unique solution; the server can check a solve is valid, not that a human found it.
+- Spam sign-ups or request floods. Handled by Supabase limits and by deleting accounts.
 - Denial of service against GitHub Pages. Report that to GitHub.
 - Social engineering, physical attacks, and automated scanner output with no demonstrated impact.
 
 ## What is public by design
 
 - The puzzle boards, their solutions (any solver can find them), and the face token image.
-- All game logic.
+- All game logic and the database functions.
+- The Supabase project URL and anon (publishable) key in `leaderboard-config.js`. The browser needs them. They only allow calling the leaderboard functions, which do their own checks. The service_role key is never in this repository.
 
 ## Data handling
 
-- Nothing is sent anywhere. There are no accounts, analytics, or cookies.
-- Your progress, in-progress board, optional display name and settings are kept in your own browser's local storage. Clearing site data removes them.
+- Without signing in, nothing is sent anywhere. Progress, the in-progress board, settings and an optional local name stay in your browser's local storage.
+- Signing in uses Google through Supabase Auth. Supabase keeps the account's email and sign-in record; it is never shown on the leaderboard or sent to the page by the game's functions.
+- The leaderboard table stores only: account ID, the nickname you choose, and your last completed level. Rank, nickname and level are public. No dates, times, or solve history.
+- No analytics. Supabase sets its own session storage for sign-in.
+- **Remove me from the leaderboard** deletes your row. To delete the sign-in record as well, ask me through the private channel above.
 
-## Shared leaderboard (not built yet)
+## Hardening in place
 
-A shared leaderboard must not trust the browser. Before one goes live it needs:
-
-- Real player accounts with a stable account ID (names are display only, never identity).
-- Authenticated save/score requests.
-- Server-side checks that the submitted placements solve the fixed campaign board, and that the level is the player's next unlocked level. A claimed level number is never proof.
-- Idempotent writes: retrying a recorded completion changes nothing; replaying an earlier level never lowers progress.
-- Names rendered as text, and no contact info stored or shown.
+- Tables live in a private schema the public API can't reach; row-level security is on with no policies, and table privileges are revoked.
+- The browser can only call five functions: read the board, read your own row, set your nickname, submit a solve, remove your own row. Execute rights are granted explicitly; Supabase's defaults are revoked first.
+- A solve is accepted only if the player is signed in (not anonymous), the level is exactly their next level, and the placements satisfy every rule on the server's own copy of the fixed board. A claimed level number is never trusted.
+- Repeats and replays of earlier levels are no-ops, and submits lock the player's row, so retries and races can't double-count or lower progress.
+- Players are keyed by account ID, never by nickname. Nicknames are trimmed, stripped of control characters, capped at 32 characters, and rendered as text.
