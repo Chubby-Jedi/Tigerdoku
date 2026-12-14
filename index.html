@@ -62,6 +62,14 @@
   }
   .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 10px; gap: 8px; }
   .head strong { font-size: 25px; display: block; line-height: 1.25; }
+  .topstats { display: grid; justify-items: end; gap: 8px; flex: none; }
+  .hearts { display: flex; gap: 7px; align-items: center; }
+  .hearts svg { display: block; width: clamp(22px, 5vw, 32px); height: auto; color: #e50808; }
+  .hearts svg.spent { color: #09070a; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cell.wrong::after { content: ""; position: absolute; inset: 2px; border: 3px solid #d10a0a; border-radius: 4px; background: #ff00001f; animation: wrongflash .7s ease-out forwards; pointer-events: none; }
+  @keyframes wrongflash { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cell.wrong::after { animation: none; } }
   .pill { font-size: 14px; background: #f6e9f0; border-radius: 18px; padding: 6px 9px; font-weight: 750; white-space: nowrap; }
   .howto {
     background: #f9eee9; border: 1px solid #f1dfda; border-radius: 14px;
@@ -183,7 +191,11 @@
   <section class="panel" aria-label="Play the puzzle">
     <div class="head">
       <div><span class="tag" id="theme"></span><strong id="lv">Loading…</strong></div>
-      <div class="pill" id="count"></div>
+      <div class="topstats">
+        <div class="hearts" id="hearts" aria-hidden="true"><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg></div>
+        <div class="pill" id="count"></div>
+      </div>
+      <p class="sr" id="lives" aria-live="polite"></p>
     </div>
     <section class="howto" id="rules" aria-label="How to play">
       <h2>How to play</h2>
@@ -191,6 +203,7 @@
         <li>Put one Bouche in each colored region.</li>
         <li>Put one in every row and column.</li>
         <li>Keep faces apart, even at the corners.</li>
+        <li>A wrong Bouche costs a life. Lose three and restart the level.</li>
       </ol>
     </section>
     <div class="frame" id="frame">
@@ -202,6 +215,7 @@
       <button type="button" id="hint">Hint (1 left)</button>
       <button type="button" id="clear">Clear board</button>
       <button type="button" id="zoom" aria-pressed="false">Zoom in</button>
+      <button type="button" id="restart" hidden>Restart level</button>
       <button type="button" id="next" hidden>Next level →</button>
     </div>
     <div class="message" id="status" role="status" aria-live="polite"></div>
@@ -290,6 +304,9 @@ const akey = (run, level) => boardIdOf(boardFor(run, level));
 // ---------- per-board state ----------
 let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
 let base = 0, started = 0, running = false, done = false;
+const LIVES = 3;
+let lives = LIVES;                 // the only source of truth for lives and the hearts
+const out = () => !done && lives <= 0;
 
 // ---------- rules ----------
 function solve(g, n, limit = 2) {
@@ -387,11 +404,11 @@ function checkOrder(o, c) {
 // ---------- timer (optional, local, never ranked) ----------
 function elapsed() { return base + (running ? Math.floor((Date.now() - started) / 1000) : 0); }
 function pauseClock() { base = elapsed(); running = false; }
-function resumeClock() { if (!done) { started = Date.now(); running = true; } }
+function resumeClock() { if (!done && !out()) { started = Date.now(); running = true; } }
 function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
 function store() {
-  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done };
+  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done, lives };
   save();
 }
 
@@ -421,6 +438,9 @@ function start() {
     : Array(n * n).fill(EMPTY);
   // Recompute "done" from the tiles rather than trusting the saved flag.
   done = isSolved(tiles);
+  // Older saves have no lives: start them at three. Marks and progress stay.
+  lives = Number.isInteger(at.lives) ? Math.max(0, Math.min(LIVES, at.lives)) : LIVES;
+  if (done) lives = Math.max(lives, 1);
   base = Number.isFinite(at.base) && at.base >= 0 ? Math.floor(at.base) : 0;
   running = false; resumeClock();
   undo = []; hot = -1; cur = 0;
@@ -446,13 +466,15 @@ function start() {
   $("lv").textContent = "Level " + s.level;
   $("theme").textContent = b.theme;
   say(done ? "Level " + s.level + " already complete. Use Replay board to play it again; your progress won't drop."
-           : "Level " + s.level + ". Place " + n + " Bouches.");
+      : out() ? OUT_MSG
+      : "Level " + s.level + ". Place " + n + " Bouches.");
   paint(); score(); store();
 }
 
 function roving() { buttons.forEach((btn, i) => btn.tabIndex = i === cur ? 0 : -1); }
 
 // ---------- moves ----------
+const OUT_MSG = "Out of lives. Restart this level to try again.";
 // Tiles: one tap/click = X on an empty tile, or clear an X/face.
 // Two taps on the same tile within TAP_WINDOW = Bouche (one move, one Undo).
 const TAP_WINDOW = 320;
@@ -463,6 +485,7 @@ function flushTap() { if (!pending) return; const i = pending.i; cancelTap(); si
 function single(i) { act(i, tiles[i] === EMPTY ? MARK : EMPTY); }
 
 function tap(i, e) {
+  if (out()) { cancelTap(); say(OUT_MSG); return; }
   if (done) { cancelTap(); say("This level is complete. Use Replay board to play it again."); return; }
   if (e && e.detail === 0) { flushTap(); single(i); return; }      // Enter/Space on a focused tile
   if (pending && pending.i === i) { cancelTap(); act(i, FACE_T); return; }   // double
@@ -472,10 +495,13 @@ function tap(i, e) {
 }
 
 // Set tile i to value v as one undoable move.
+// Every face placement (double tap, double click, B/F keys) comes through here.
 function act(i, v) {
+  if (out()) { say(OUT_MSG); return; }
   if (done) { say("This level is complete. Use Replay board to play it again."); return; }
   const was = tiles[i];
-  if (v === was) return;
+  if (v === was) return;                 // includes a repeat on a correct face: free
+  if (v === FACE_T && !sol.includes(i)) { wrongFace(i); return; }
   tiles[i] = v;
   undo.push([[i, was]]);
   hot = -1;
@@ -485,21 +511,44 @@ function act(i, v) {
   store();
 }
 
+// A face outside the board's one solution: rejected, one life, square left as it was.
+function wrongFace(i) {
+  lives = Math.max(0, lives - 1);
+  const btn = buttons[i];
+  btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
+  setTimeout(() => btn.classList.remove("wrong"), 800);
+  if (lives === 0) { pauseClock(); paint(OUT_MSG); setTimeout(() => $("restart").focus(), 0); }
+  else paint("No Bouche at " + cellName(i) + ". You lost a life: " + lives + " of " + LIVES + " left.");
+  store();
+}
+
+// Same puzzle, empty grid, fresh timer, three lives, no undo history.
+// Spent hints, clears, rankings and unlocks are untouched.
+function doRestart() {
+  cancelTap();
+  if (!out()) return;
+  tiles = Array(n * n).fill(EMPTY); lives = LIVES; done = false; base = 0; undo = [];
+  running = false; resumeClock();
+  paint("Level " + s.level + " restarted. Three lives."); store();
+  buttons[cur].focus();
+}
+
 function doUndo() {
   cancelTap();
-  if (done || !undo.length) return;
+  if (done || out() || !undo.length) return;
   for (const [i, was] of undo.pop().reverse()) tiles[i] = was;
   hot = -1; paint("Undone."); store();
 }
 
 function doClear() {
   cancelTap();
+  if (out()) { say(OUT_MSG); return; }
   const changes = [];
   tiles.forEach((v, i) => { if (v !== EMPTY) changes.push([i, v]); });
   if (!changes.length && !done) return;
   if (done) {
     // Replay: fresh attempt. Campaign progress (s.last) is never lowered.
-    tiles = Array(n * n).fill(EMPTY); done = false; base = 0; undo = [];
+    tiles = Array(n * n).fill(EMPTY); done = false; base = 0; undo = []; lives = LIVES;
     running = false; resumeClock();
   } else {
     tiles.fill(EMPTY); undo.push(changes);
@@ -516,7 +565,7 @@ const cellName = i => "row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
 async function doHint() {
   flushTap();
   const id = boardId, board = b.level;
-  if (done || hintBusy || hintUsed(id)) return;
+  if (done || out() || hintBusy || hintUsed(id)) return;
   const target = sol.find(i => tiles[i] !== FACE_T);
   if (target === undefined) { say("No hint to show here."); return; }     // nothing spent
   let cell = target, note = "";
@@ -582,9 +631,14 @@ function paint(msg) {
       (i === hot ? ", hint" : ""));
   });
 
-  $("undo").disabled = done || !undo.length;
+  $("undo").disabled = done || out() || !undo.length;
+  [...$("hearts").children].forEach((h, k) => h.classList.toggle("spent", k >= lives));
+  const lt = lives + " of " + LIVES + " lives left";
+  if ($("lives").textContent !== lt) $("lives").textContent = lt;
+  $("restart").hidden = !out();
+  $("clear").disabled = out();
   $("hint").textContent = hintUsed(boardId) ? "Hint used" : "Hint (1 left)";
-  $("hint").disabled = done || hintBusy || hintUsed(boardId);
+  $("hint").disabled = done || out() || hintBusy || hintUsed(boardId);
   $("clear").textContent = done ? "Replay board" : "Clear board";
   $("next").hidden = !done || s.level >= LAST;
   $("count").textContent = faces.length + " / " + n + " faces";
@@ -618,6 +672,7 @@ function wire() {
   $("undo").onclick = doUndo;
   $("hint").onclick = doHint;
   $("clear").onclick = doClear;
+  $("restart").onclick = doRestart;
   $("zoom").onclick = () => setZoom(!m.zoom);
   $("next").onclick = () => { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } };
   $("levelpick").onchange = e => goLevel(Number(e.target.value));
