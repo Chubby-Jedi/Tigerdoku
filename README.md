@@ -5,7 +5,7 @@ A color-region logic puzzle (this repo used to host TigerDoku, the daily 6×6 Su
 Place exactly one face in every row, every column and every color region. Faces can't touch, not even at a corner.
 
 - **100 fixed levels**, 5×5 up to 12×12, played in order. Solving a level unlocks the next one. No daily reset.
-- **Place / Mark / Undo / Hint / Clear** on touch or keyboard. Hints outline one tile; they never fill the board.
+- **Tap once for an X, twice for a Bouche**, tap a marked tile to clear it. Undo, Hint and Clear board work on touch or keyboard. Hints outline one tile; they never fill the board.
 - **Zoom in** on big boards to pan around on a phone.
 - Progress and the in-progress board are saved in your browser.
 
@@ -15,8 +15,7 @@ Place exactly one face in every row, every column and every color region. Faces 
 | --- | --- |
 | `index.html` | The game. |
 | `campaign-v1.json` | The 100 boards (`bouchedoku-campaign-v1`). Region IDs drive the rules; colors are presentation. Don't regenerate. |
-| `boards/level-NNN.svg` | Level art and thumbnails, one per board. |
-| `gallery.html` | All 100 layouts on one page. |
+| `boards/level-NNN.svg` | Level art, one per board (not linked from the game). |
 | `assets/bouche-face.webp` | The face token. |
 | `tools/engine.cjs` | Reference solver and conflict checker. |
 | `tools/check-campaign.cjs` | Checks all boards: one connected region per ID, exactly one solution, art present, no duplicates. |
