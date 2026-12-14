@@ -14,6 +14,7 @@
     --accent: #673360;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; min-height: 100svh;
     background:
@@ -140,6 +141,16 @@
   .art a { color: var(--accent); font-weight: 750; font-size: 14px; }
   label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
   .error { padding: 30px; text-align: center; }
+  .score .rk { width: 2.2em; color: #94708a; }
+  .score tr.me td { font-weight: 800; background: #f6e9f0; }
+  .score tr.gap td { text-align: center; color: #a58399; padding: 2px; }
+  .score td.name { overflow-wrap: anywhere; }
+  .wide {
+    width: 100%; margin: 4px 0 10px; border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent); color: #fff; font-weight: 750; padding: 10px; font-size: 15px;
+  }
+  .linkish { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: 13px; }
+  .sub.tiny { font-size: 12px; margin: 0 0 6px; }
 
   @media (max-width: 700px) {
     header { padding: 14px 12px 10px; }
@@ -194,15 +205,26 @@
   <section class="panel side" aria-label="Campaign progress">
     <div class="tag">Campaign progress</div>
     <h2>Leaderboard</h2>
-    <p class="sub"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
+    <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
+    <div id="account" hidden>
+      <button type="button" class="wide" id="signin">Sign in with Google</button>
+      <div id="signedin" hidden>
+        <p class="sub" id="syncmsg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
     <table class="score">
-      <thead><tr><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
-      <tbody><tr><td id="who"></td><td id="progress"></td></tr></tbody>
+      <thead><tr><th scope="col" class="rk">#</th><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
+      <tbody id="lbody"></tbody>
     </table>
     <form class="form" id="nameform">
-      <input id="name" maxlength="32" placeholder="Display name" aria-label="Display name (this browser only)" autocomplete="off">
+      <input id="name" maxlength="32" placeholder="Display name" aria-label="Display name" autocomplete="off">
       <button>Save</button>
     </form>
+    <p class="sub tiny" id="namehint"></p>
+    <p class="sub tiny" id="acctlinks" hidden>
+      <button type="button" class="linkish" id="signout">Sign out</button> ·
+      <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
+    </p>
 
     <div class="aside-line">
       <label for="levelpick"><strong>Jump to unlocked level</strong></label>
@@ -220,6 +242,7 @@
   </section>
 </main>
 
+<script src="leaderboard-config.js"></script>
 <script>
 "use strict";
 // Campaign is fixed: 100 hand-checked boards loaded from campaign-v1.json.
@@ -236,7 +259,7 @@ let campaign, LAST;
 function readSave() {
   try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; }
 }
-let s;   // { name, last, level, attempts:{[level]:{tiles,base,done}}, showTime, zoom }
+let s;   // { name, last, level, attempts:{[level]:{tiles,base,done}}, proofs:{[level]:[cells]}, showTime, zoom }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
 
 // ---------- per-board state ----------
@@ -279,6 +302,19 @@ function conflicts(faces) {
 function isSolved(t) {
   const faces = t.flatMap((v, i) => v === FACE_T ? [i] : []);
   return faces.length === n && conflicts(faces).size === 0;
+}
+
+// Face cells if `t` solves level L, else null. Independent of the current board.
+function proofFor(L, t) {
+  const N = L.size, G = L.regions.flat();
+  if (!Array.isArray(t) || t.length !== N * N) return null;
+  const f = t.flatMap((v, i) => v === FACE_T ? [i] : []);
+  if (f.length !== N) return null;
+  for (let a = 0; a < N; a++) for (let z = a + 1; z < N; z++) {
+    const x = f[a], y = f[z], dr = Math.abs(((x / N) | 0) - ((y / N) | 0)), dc = Math.abs(x % N - y % N);
+    if (dr === 0 || dc === 0 || G[x] === G[y] || (dr <= 1 && dc <= 1)) return null;
+  }
+  return f;
 }
 
 // Load-time sanity check of the fixed pack (no regeneration).
@@ -436,7 +472,9 @@ function paint(msg) {
     done = true; pauseClock();
     const before = s.last;
     s.last = Math.max(s.last, s.level);         // idempotent: never lowers or double-counts
+    s.proofs[s.level] = faces.slice().sort((x, y) => x - y);   // kept even if the board is replayed
     store(); score();
+    if (online.user) sync();
     msg = s.level === LAST ? "Campaign complete. You cleared all " + LAST + " levels!"
         : s.last > before ? "Level " + s.level + " complete! Level " + (s.level + 1) + " unlocked."
         : "Level " + s.level + " complete again. Progress unchanged.";
@@ -472,8 +510,7 @@ function paint(msg) {
 }
 
 function score() {
-  $("who").textContent = s.name || "You";        // textContent: names are never HTML
-  $("progress").textContent = s.last ? String(s.last) : "—";
+  renderBoard();
   const max = Math.min(s.last + 1, LAST);
   $("levelpick").replaceChildren(...Array.from({ length: max }, (_, i) => {
     const o = document.createElement("option");
@@ -501,9 +538,13 @@ function wire() {
   $("levelpick").onchange = e => goLevel(Number(e.target.value));
   $("nameform").onsubmit = e => {
     e.preventDefault();
-    s.name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 32);
-    save(); score();
+    const name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 32);
+    if (online.user) setServerName(name);
+    else { s.name = name; save(); score(); }
   };
+  $("signin").onclick = signIn;
+  $("signout").onclick = signOut;
+  $("deleteme").onclick = deleteMe;
   $("showtime").onchange = e => { s.showTime = e.target.checked; save(); tickTime(); };
 
   document.addEventListener("keydown", e => {
@@ -564,8 +605,18 @@ async function boot() {
     level: 1,
     attempts: raw.attempts && typeof raw.attempts === "object" && !Array.isArray(raw.attempts) ? raw.attempts : {},
     showTime: raw.showTime !== false,
-    zoom: raw.zoom === true
+    zoom: raw.zoom === true,
+    proofs: {}
   };
+  // Solved placements per level, used to upload progress after sign-in.
+  // Rebuilt from saved boards too, so play from before this existed counts.
+  const rp = raw.proofs && typeof raw.proofs === "object" ? raw.proofs : {};
+  campaign.levels.forEach(L => {
+    const k = L.level;
+    const fromBoard = s.attempts[k] && proofFor(L, s.attempts[k].tiles);
+    const saved = Array.isArray(rp[k]) && rp[k].length === L.size && rp[k].every(Number.isInteger) ? rp[k] : null;
+    if (fromBoard || saved) s.proofs[k] = (fromBoard || saved).slice().sort((x, y) => x - y);
+  });
   const maxOpen = Math.min(s.last + 1, LAST);
   s.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxOpen ? raw.level : maxOpen;
 
@@ -576,7 +627,208 @@ async function boot() {
   start();
   setInterval(tickTime, 500);
   tickTime();
+  initOnline();
 }
+
+// ---------- shared leaderboard (Supabase) ----------
+// The server re-checks every solve; the browser only sends placements.
+const CFG = window.BOUCHEDOKU_CONFIG || {};
+const ONLINE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+const online = { sb: null, user: null, me: null, rows: null, busy: null, again: false, err: "", ready: false, problem: "" };
+
+const ERRORS = {
+  not_signed_in: "You're signed out.",
+  anonymous_not_allowed: "Sign in with Google to join the leaderboard.",
+  not_next_level: "the server expected a different level",
+  no_such_level: "that level doesn't exist",
+  wrong_count: "wrong number of faces",
+  bad_cell: "a face is off the board",
+  rule_row: "two faces share a row",
+  rule_column: "two faces share a column",
+  rule_region: "two faces share a region",
+  rule_touch: "two faces touch",
+  bad_name: "Pick a name with at least one visible character."
+};
+function errText(e) {
+  const m = (e && e.message) || String(e);
+  for (const k in ERRORS) if (m.includes(k)) return ERRORS[k];
+  return /fetch|network|Failed/i.test(m) ? "Can't reach the leaderboard right now." : "Leaderboard error.";
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const el = document.createElement("script");
+    el.src = src; el.onload = res; el.onerror = () => rej(Error("load " + src));
+    document.head.append(el);
+  });
+}
+
+async function initOnline() {
+  renderAccount();
+  if (!ONLINE) return;
+  try { await loadScript("vendor/supabase-js-2.120.0.js"); }
+  catch (e) { online.err = "Couldn't load the leaderboard."; renderBoard(); return; }
+  online.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+    auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  online.sb.auth.onAuthStateChange((_ev, session) => {
+    if (!online.ready) return;          // startup is handled below
+    const u = (session && session.user) || null;
+    if ((u && u.id) !== (online.user && online.user.id)) {
+      online.user = u; online.me = null;
+      setTimeout(onUserChange, 0);      // don't call Supabase inside this callback
+    }
+  });
+  const { data } = await online.sb.auth.getSession();
+  online.user = (data.session && data.session.user) || null;
+  if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  online.ready = true;
+  window.addEventListener("online", () => { if (online.user) sync(); });
+  await onUserChange();
+}
+
+async function onUserChange() {
+  renderAccount();
+  if (online.user) await sync();
+  else await refreshBoard();
+}
+
+async function signIn() {
+  if (!online.sb) return;
+  const { error } = await online.sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname }
+  });
+  if (error) { online.err = errText(error); renderBoard(); }
+}
+
+async function signOut() {
+  if (!online.sb) return;
+  await online.sb.auth.signOut();
+  online.user = null; online.me = null; online.problem = "";
+  renderAccount(); await refreshBoard();
+}
+
+async function deleteMe() {
+  if (!online.user) return;
+  if (!confirm("Remove your name and level from the shared leaderboard and sign out? Your progress on this device stays, and signing in again re-uploads it.")) return;
+  const { error } = await online.sb.rpc("bd_delete_me");
+  if (error) { setSync(errText(error)); return; }
+  await signOut();
+}
+
+async function setServerName(name) {
+  const { data, error } = await online.sb.rpc("bd_set_name", { p_name: name });
+  if (error) { setSync(errText(error)); return; }
+  s.name = data.name; save();
+  online.me = Object.assign(online.me || {}, { name: data.name });
+  $("name").value = data.name;
+  renderAccount(); await refreshBoard();
+}
+
+// Upload every locally solved level the server doesn't have yet, in order.
+function sync() {
+  if (!online.sb || !online.user) return Promise.resolve();
+  if (online.busy) { online.again = true; return online.busy; }
+  online.busy = (async () => {
+    do { online.again = false; await syncOnce(); } while (online.again);
+  })().finally(() => { online.busy = null; });
+  return online.busy;
+}
+
+async function syncOnce() {
+  setSync("Syncing…");
+  const me = await online.sb.rpc("bd_me");
+  if (me.error) { setSync(errText(me.error)); return; }
+  online.me = me.data;
+  const start = me.data.level | 0;
+  let lvl = start, problem = "";
+  while (lvl < LAST && s.proofs[lvl + 1]) {
+    const r = await online.sb.rpc("bd_submit", { p_level: lvl + 1, p_cells: s.proofs[lvl + 1] });
+    if (r.error) {
+      const net = !r.error.code && /fetch|network|Failed/i.test(r.error.message || "");
+      problem = net ? "Level " + (lvl + 1) + " isn't saved yet: can't reach the leaderboard. It'll retry automatically."
+                    : "Level " + (lvl + 1) + " wasn't accepted: " + errText(r.error);
+      if (/rule_|wrong_count|bad_cell/.test(r.error.message || "")) delete s.proofs[lvl + 1];   // bad local data; stop retrying it
+      break;
+    }
+    lvl = r.data.level;
+  }
+  online.me.level = lvl;
+  if (lvl > s.last) { s.last = lvl; }           // progress from another device unlocks here too
+  save(); score();
+  if (problem) online.problem = problem;
+  else if (lvl > start) online.problem = "";
+  if (online.problem) setSync(online.problem);
+  else if (s.last > lvl) setSync("Saved up to level " + lvl + ". Replay level " + (lvl + 1) + " on this device to add the rest.");
+  else setSync(lvl ? "Saved: last completed level " + lvl + "." : "Signed in. Solve level 1 to get on the board.");
+  renderAccount();
+  await refreshBoard();
+}
+
+async function refreshBoard() {
+  if (!online.sb) { renderBoard(); return; }
+  const { data, error } = await online.sb.rpc("bd_leaderboard", { p_limit: 50 });
+  online.err = error ? errText(error) : "";
+  if (!error) online.rows = data;
+  renderBoard();
+}
+
+function setSync(t) { $("syncmsg").textContent = t; }
+
+function renderAccount() {
+  const signedIn = !!online.user;
+  $("account").hidden = !ONLINE;
+  $("signin").hidden = signedIn;
+  $("signedin").hidden = !signedIn;
+  $("acctlinks").hidden = !signedIn;
+  // Offline: name is local. Online: only signed-in players have a name.
+  $("nameform").hidden = ONLINE && !signedIn;
+  $("name").setAttribute("aria-label", ONLINE ? "Leaderboard display name (public)" : "Display name (this browser only)");
+  if (ONLINE) {
+    $("lbnote").textContent = signedIn
+      ? "Your progress is saved to your account. Names are public, so use a nickname."
+      : "Sign in to put your progress on the shared board. Only your nickname and level are shown.";
+    const needName = signedIn && online.me && (!online.me.name || online.me.name === "New player");
+    $("namehint").textContent = needName ? "Pick a nickname for the board (not your real name)." : "";
+    if (signedIn && online.me && online.me.name && document.activeElement !== $("name")) $("name").value = online.me.name;
+  }
+}
+
+function cell(tr, text, cls) {
+  const td = document.createElement("td"); td.textContent = text;     // text only, never HTML
+  if (cls) td.className = cls; tr.append(td); return td;
+}
+
+function renderBoard() {
+  const body = $("lbody"); if (!body) return;
+  body.replaceChildren();
+  if (!ONLINE) {
+    const tr = document.createElement("tr");
+    cell(tr, "—", "rk"); cell(tr, s.name || "You", "name"); cell(tr, s.last ? String(s.last) : "—");
+    body.append(tr); return;
+  }
+  if (online.err && !online.rows) {
+    const tr = document.createElement("tr"); const td = cell(tr, online.err); td.colSpan = 3; body.append(tr); return;
+  }
+  const rows = online.rows || [];
+  if (!rows.length) {
+    const tr = document.createElement("tr"); const td = cell(tr, online.rows ? "No one's on the board yet." : "Loading…"); td.colSpan = 3; body.append(tr);
+  }
+  for (const r of rows) {
+    const tr = document.createElement("tr"); if (r.me) tr.className = "me";
+    cell(tr, String(r.rank), "rk"); cell(tr, r.name + (r.me ? " (you)" : ""), "name"); cell(tr, String(r.level));
+    body.append(tr);
+  }
+  // Signed-in player below the top 50: show their own row after a gap.
+  if (online.user && online.me && online.me.rank && !rows.some(r => r.me)) {
+    const gap = document.createElement("tr"); gap.className = "gap"; const td = cell(gap, "…"); td.colSpan = 3; body.append(gap);
+    const tr = document.createElement("tr"); tr.className = "me";
+    cell(tr, String(online.me.rank), "rk"); cell(tr, (online.me.name || "You") + " (you)", "name"); cell(tr, String(online.me.level));
+    body.append(tr);
+  }
+}
+
 boot();
 </script>
 </body>

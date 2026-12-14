@@ -1,0 +1,100 @@
+# Turning on the shared leaderboard
+
+The code is done and tested against a local copy of the database. These steps need your accounts. They take about 20–30 minutes. Until step 6 the live site stays in local-preview mode, so you can do this at your own pace.
+
+Menu names in Supabase and Google Cloud change now and then. If a label below doesn't match, look for the closest one.
+
+## 1. Create the Supabase project
+
+1. Sign up at supabase.com (the free plan is enough) and create a project. Pick any name and a region near your players. Save the database password somewhere; you won't need it for this.
+2. Wait for it to finish setting up.
+
+Free projects can pause after a stretch with no activity. If the board ever shows "Can't reach the leaderboard", check the dashboard and restore it.
+
+## 2. Load the database
+
+In the project, open **SQL Editor** → **New query**:
+
+1. Paste all of `supabase/schema.sql` and click **Run**.
+2. Paste all of `supabase/campaign-seed.sql` and click **Run**.
+
+Both are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;`. It should say 100.
+
+## 3. Create the Google sign-in client
+
+In Google Cloud Console (console.cloud.google.com):
+
+1. Create a project (for example "BoucheDoku").
+2. **APIs & Services → OAuth consent screen**: choose External, app name "BoucheDoku", your email as the support contact. Don't add any extra scopes. Publish the app (otherwise only test users you list can sign in).
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**:
+   - Authorized JavaScript origins: `https://chubby-jedi.github.io`
+   - Authorized redirect URIs: `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on its Google provider page, step 4)
+4. Copy the **Client ID** and **Client secret**.
+
+## 4. Turn on Google in Supabase
+
+**Authentication → Sign In / Providers**:
+
+1. **Google**: enable it and paste the client ID and secret.
+2. **Email**: turn it **off**, so the only way in is Google.
+3. **Anonymous sign-ins**: leave **off**. (The database rejects anonymous users anyway.)
+
+## 5. Allow the site's URL
+
+**Authentication → URL Configuration**:
+
+- Site URL: `https://chubby-jedi.github.io/Tigerdoku/`
+- Redirect URLs: add `https://chubby-jedi.github.io/Tigerdoku/`
+
+If you use a custom domain for GitHub Pages, use that domain instead, in steps 3 and 5.
+
+## 6. Point the site at it
+
+**Project Settings → API** (or **API Keys**): copy the **Project URL** and the **anon / publishable** key. Never copy the service_role or secret key: that one bypasses every check.
+
+Put them in `leaderboard-config.js`:
+
+```js
+window.BOUCHEDOKU_CONFIG = {
+  supabaseUrl: "https://<your-project-ref>.supabase.co",
+  supabaseAnonKey: "<anon or publishable key>"
+};
+```
+
+Both values are public by design. The anon key can only call the leaderboard functions, and those check everything. Commit and push the file (or paste the two values to Claude to do it), and once it's on `main` the site switches from local preview to the shared board.
+
+## 7. Check it
+
+Sign in with two different Google accounts (a phone and a laptop works) and confirm:
+
+- both see the same table;
+- solving a level moves your row up;
+- giving both accounts the same nickname shows two separate rows;
+- signing in on a new device brings your progress with it.
+
+## What gets stored
+
+| Where | What | Who sees it |
+| --- | --- | --- |
+| `bd_private.players` | account ID, nickname, last completed level | rank, nickname and level are public; the account ID isn't |
+| Supabase Auth (built in) | the Google account's email and sign-in record | only you, in the dashboard |
+
+If a player asks to be fully deleted: they can remove their row with **Remove me from the leaderboard**. To delete the sign-in record too, go to **Authentication → Users** and delete that user.
+
+## Re-running the tests
+
+These use a local Postgres, not your Supabase project:
+
+```bash
+node tools/check-campaign.cjs
+```
+
+```bash
+psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql
+```
+
+```bash
+PGURL=postgres://postgres@localhost:5433/<local test db> node supabase/tests/sql-test.cjs
+```
+
+The last one needs `npm install pg`. Never run `local-shim.sql` on Supabase itself.
