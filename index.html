@@ -199,7 +199,7 @@
     <p class="legend" id="legend">Once: X · Twice: Bouche · Tap a marked tile to clear.</p>
     <div class="actions">
       <button type="button" id="undo">Undo</button>
-      <button type="button" id="hint">Hint</button>
+      <button type="button" id="hint">Hint (1 left)</button>
       <button type="button" id="clear">Clear board</button>
       <button type="button" id="zoom" aria-pressed="false">Zoom in</button>
       <button type="button" id="next" hidden>Next level →</button>
@@ -209,7 +209,16 @@
   </section>
 
   <section class="panel side" aria-label="Campaign progress">
-    <div class="tag">Campaign progress</div>
+    <div class="runline">
+      <label for="runpick"><strong>Campaign</strong></label>
+      <p class="sub"><select id="runpick">
+        <option value="mixed-v2">Mixed sizes</option>
+        <option value="classic-v1">Original order</option>
+      </select></p>
+      <p class="sub tiny" id="runnote"></p>
+    </div>
+    <div class="aside-line">
+    <div class="tag" id="lbtag">Mixed sizes</div>
     <h2>Leaderboard</h2>
     <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
     <div id="account" hidden>
@@ -231,6 +240,7 @@
       <button type="button" class="linkish" id="signout">Sign out</button> ·
       <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
     </p>
+    </div>
 
     <div class="aside-line">
       <label for="levelpick"><strong>Jump to unlocked level</strong></label>
@@ -248,25 +258,49 @@
 <script src="leaderboard-config.js?v=2"></script>
 <script>
 "use strict";
-// Campaign is fixed: 100 hand-checked boards loaded from campaign-v1.json.
-// Region IDs drive the rules; colors are only presentation.
-const VERSION = "bouchedoku-campaign-v1";
-const KEY = VERSION;           // localStorage key, same as the offline preview
+// 100 hand-checked boards (campaign-v1.json) played in one of two fixed
+// orders ("runs"). A board's ID comes from its catalog number and is the
+// same in both runs. Region IDs drive the rules; colors are only presentation.
+const CATALOG = "bouchedoku-campaign-v1";
+const MIXED = "bouchedoku-campaign-mixed-v2";
+const META_KEY = "bouchedoku-meta-v2";      // current run, settings, hints used
 const FACE = "assets/bouche-face.webp";
 const EMPTY = 0, FACE_T = 1, MARK = 2;
+// classic-v1 keeps the original save key and format (attempts by level),
+// so saves from before the mixed order existed load unchanged.
+const RUNS = {
+  "mixed-v2":   { id: "mixed-v2",   key: MIXED,   label: "Mixed sizes",    order: null },
+  "classic-v1": { id: "classic-v1", key: CATALOG, label: "Original order", order: null }
+};
 
 const $ = id => document.getElementById(id);
 let campaign, LAST;
 
 // ---------- saved state ----------
-function readSave() {
-  try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; }
+function readJSON(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  catch { return {}; }
 }
-let s;   // { name, last, level, attempts:{[level]:{tiles,base,done}}, proofs:{[level]:[cells]}, showTime, zoom }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+let m;            // { run, name, showTime, zoom, hints:{[boardId]: cell} }  shared by both runs
+const saves = {}; // run id -> { last, level, attempts:{[key]:{tiles,base,done}}, proofs:{[key]:[cells]} }
+let R, s;         // current run and its save
+function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch {} }
+function saveRun(run) {
+  const v = saves[run.id];
+  const out = run.id === "classic-v1"
+    ? { name: m.name, last: v.last, level: v.level, attempts: v.attempts, proofs: v.proofs, showTime: m.showTime, zoom: m.zoom }
+    : { version: MIXED, last: v.last, level: v.level, attempts: v.attempts, proofs: v.proofs };
+  try { localStorage.setItem(run.key, JSON.stringify(out)); } catch {}
+}
+function save() { saveRun(R); saveMeta(); }
+
+// Board for a level of a run, its stable ID, and the key its tiles are saved under.
+const boardFor = (run, level) => campaign.levels[run.order[level - 1] - 1];
+const boardIdOf = L => "board-" + String(L.level).padStart(3, "0");
+const akey = (run, level) => run.id === "classic-v1" ? level : boardIdOf(boardFor(run, level));
 
 // ---------- per-board state ----------
-let b, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [];
+let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
 let base = 0, started = 0, running = false, done = false;
 
 // ---------- rules ----------
@@ -322,7 +356,7 @@ function proofFor(L, t) {
 
 // Load-time sanity check of the fixed pack (no regeneration).
 function checkCampaign(c) {
-  if (!c || c.version !== VERSION || !Array.isArray(c.levels) || !c.levels.length) return "bad campaign file";
+  if (!c || c.version !== CATALOG || !Array.isArray(c.levels) || !c.levels.length) return "bad campaign file";
   for (const [idx, L] of c.levels.entries()) {
     const n = L.size;
     if (L.level !== idx + 1 || !Number.isInteger(n) || n < 4 || n > 12) return "level " + (idx + 1) + " header";
@@ -344,6 +378,24 @@ function checkCampaign(c) {
   return "";
 }
 
+// The mixed order must use every catalog board exactly once, with the
+// expected sizes. Anything else stops the page rather than guessing.
+function checkOrder(o, c) {
+  if (!o || o.version !== MIXED || o.sourceVersion !== CATALOG || !Array.isArray(o.levels)) return "bad mixed order file";
+  if (o.levels.length !== c.levels.length) return "mixed order length";
+  const used = new Set();
+  for (const [i, e] of o.levels.entries()) {
+    const src = c.levels[e.sourceLevel - 1];
+    if (e.level !== i + 1) return "mixed level " + (i + 1) + " out of order";
+    if (!src || src.level !== e.sourceLevel || src.size !== e.size) return "mixed level " + e.level + " doesn't match board " + e.sourceLevel;
+    if (used.has(e.sourceLevel)) return "board " + e.sourceLevel + " used twice";
+    if (i && o.levels[i - 1].size === e.size) return "mixed level " + e.level + " repeats a size";
+    used.add(e.sourceLevel);
+  }
+  if (o.levels.slice(0, 8).map(e => e.size).join() !== "5,12,7,10,12,8,11,7") return "mixed order start changed";
+  return "";
+}
+
 // ---------- timer (optional, local, never ranked) ----------
 function elapsed() { return base + (running ? Math.floor((Date.now() - started) / 1000) : 0); }
 function pauseClock() { base = elapsed(); running = false; }
@@ -351,7 +403,7 @@ function resumeClock() { if (!done) { started = Date.now(); running = true; } }
 function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
 function store() {
-  s.attempts[s.level] = { tiles: tiles.slice(), base: elapsed(), done };
+  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done };
   save();
 }
 
@@ -373,9 +425,9 @@ function faceImg() {
 
 function start() {
   cancelTap();
-  b = campaign.levels[s.level - 1]; n = b.size; g = b.regions.flat();
+  b = boardFor(R, s.level); boardId = boardIdOf(b); n = b.size; g = b.regions.flat();
   sol = solve(g, n, 1)[0] || [];
-  const at = s.attempts[s.level] || {};
+  const at = s.attempts[akey(R, s.level)] || {};
   tiles = Array.isArray(at.tiles) && at.tiles.length === n * n
     ? at.tiles.map(x => [EMPTY, FACE_T, MARK].includes(x) ? x : EMPTY)
     : Array(n * n).fill(EMPTY);
@@ -467,22 +519,38 @@ function doClear() {
   hot = -1; paint("Board cleared."); store();
 }
 
-function doHint() {
-  if (done || !sol.length) return;
-  const wrong = tiles.findIndex((v, i) => v === FACE_T && !sol.includes(i));
-  if (wrong >= 0) { hot = wrong; paint("Hint: the face on the dashed tile doesn't belong there."); }
-  else {
-    hot = sol.find(i => tiles[i] !== FACE_T) ?? -1;
-    paint(hot >= 0 ? "Hint: a face belongs on the dashed tile (row " + (((hot / n) | 0) + 1) + ", column " + (hot % n + 1) + ")." : "");
+// One hint per board, recorded by board ID (so Undo, Clear, reload, replay
+// or meeting the same board in the other run never gives it back). Signed in,
+// the account records it first, so another device can't spend it again.
+const hintUsed = id => Object.prototype.hasOwnProperty.call(m.hints, id);
+const cellName = i => "row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
+
+async function doHint() {
+  flushTap();
+  const id = boardId, board = b.level;
+  if (done || hintBusy || hintUsed(id)) return;
+  const target = sol.find(i => tiles[i] !== FACE_T);
+  if (target === undefined) { say("No hint to show here."); return; }     // nothing spent
+  let cell = target, note = "";
+  if (online.user) {
+    hintBusy = true; paint();
+    const r = await online.sb.rpc("bd_use_hint", { p_board: board, p_cell: target });
+    hintBusy = false;
+    if (!r.error) { cell = r.data.cell; if (!r.data.new) note = " You'd already used this board's hint, so this is the same one."; }
+    else if (!isNetErr(r.error)) { paint(); say("Couldn't get a hint: " + errText(r.error)); return; }
+    // Network trouble: spend it here; the next sync records it on the account.
   }
-  if (hot >= 0) { cur = hot; roving(); }
+  m.hints[id] = cell; saveMeta();
+  if (id !== boardId) return;                       // moved to another board meanwhile
+  cur = cell; roving();
+  paint("Hint: a face belongs on the outlined tile (" + cellName(cell) + ")." + note);
 }
 
 function setZoom(on) {
-  s.zoom = !!on; save();
-  $("frame").classList.toggle("zoom", s.zoom);
-  $("zoom").setAttribute("aria-pressed", s.zoom);
-  $("zoom").textContent = s.zoom ? "Fit board" : "Zoom in";
+  m.zoom = !!on; save();
+  $("frame").classList.toggle("zoom", m.zoom);
+  $("zoom").setAttribute("aria-pressed", m.zoom);
+  $("zoom").textContent = m.zoom ? "Fit board" : "Zoom in";
 }
 
 // ---------- rendering ----------
@@ -498,7 +566,7 @@ function paint(msg) {
     done = true; pauseClock();
     const before = s.last;
     s.last = Math.max(s.last, s.level);         // idempotent: never lowers or double-counts
-    s.proofs[s.level] = faces.slice().sort((x, y) => x - y);   // kept even if the board is replayed
+    s.proofs[akey(R, s.level)] = faces.slice().sort((x, y) => x - y);   // kept even if the board is replayed
     store(); score();
     if (online.user) sync();
     msg = s.level === LAST ? "Campaign complete. You cleared all " + LAST + " levels!"
@@ -506,6 +574,10 @@ function paint(msg) {
         : "Level " + s.level + " complete again. Progress unchanged.";
     setTimeout(() => { if (!$("next").hidden) $("next").focus(); }, 0);
   }
+
+  // The revealed tile stays outlined until a face is on it.
+  const hc = hintUsed(boardId) ? m.hints[boardId] : -1;
+  hot = !done && tiles[hc] !== FACE_T ? hc : -1;
 
   buttons.forEach((btn, i) => {
     const v = tiles[i], why = bad.get(i);
@@ -523,7 +595,8 @@ function paint(msg) {
   });
 
   $("undo").disabled = done || !undo.length;
-  $("hint").disabled = done;
+  $("hint").textContent = hintUsed(boardId) ? "Hint used" : "Hint (1 left)";
+  $("hint").disabled = done || hintBusy || hintUsed(boardId);
   $("clear").textContent = done ? "Replay board" : "Clear board";
   $("next").hidden = !done || s.level >= LAST;
   $("count").textContent = faces.length + " / " + n + " faces";
@@ -537,6 +610,7 @@ function paint(msg) {
 
 function score() {
   renderBoard();
+  renderRuns();
   const max = Math.min(s.last + 1, LAST);
   $("levelpick").replaceChildren(...Array.from({ length: max }, (_, i) => {
     const o = document.createElement("option");
@@ -545,6 +619,25 @@ function score() {
     return o;
   }));
   $("levelpick").value = s.level;
+}
+
+function renderRuns() {
+  $("runpick").value = R.id;
+  $("lbtag").textContent = R.label;
+  const lv = run => saves[run.id].last ? "last completed level " + saves[run.id].last : "not started";
+  $("runnote").textContent = "Mixed sizes: " + lv(RUNS["mixed-v2"]) + ". Original order: " + lv(RUNS["classic-v1"]) +
+    ". Each keeps its own levels and leaderboard; switching erases nothing.";
+}
+
+// Switch between the two runs. Both saves stay; nothing is copied between them.
+function switchRun(id) {
+  if (!RUNS[id] || id === R.id) return;
+  store();
+  R = RUNS[id]; s = saves[id]; m.run = id; save();
+  online.rows = null;
+  start();
+  renderSync();
+  refreshBoard();
 }
 
 function goLevel(l) {
@@ -557,19 +650,20 @@ function wire() {
   $("undo").onclick = doUndo;
   $("hint").onclick = doHint;
   $("clear").onclick = doClear;
-  $("zoom").onclick = () => setZoom(!s.zoom);
+  $("zoom").onclick = () => setZoom(!m.zoom);
   $("next").onclick = () => { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } };
   $("levelpick").onchange = e => goLevel(Number(e.target.value));
   $("nameform").onsubmit = e => {
     e.preventDefault();
     const name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 32);
     if (online.user) setServerName(name);
-    else { s.name = name; save(); score(); }
+    else { m.name = name; save(); score(); }
   };
   $("signin").onclick = signIn;
   $("signout").onclick = signOut;
   $("deleteme").onclick = deleteMe;
-  $("showtime").onchange = e => { s.showTime = e.target.checked; save(); tickTime(); };
+  $("showtime").onchange = e => { m.showTime = e.target.checked; save(); tickTime(); };
+  $("runpick").onchange = e => switchRun(e.target.value);
 
   document.addEventListener("keydown", e => {
     const t = e.target;
@@ -602,18 +696,43 @@ function wire() {
 }
 
 function tickTime() {
-  $("time").hidden = !s.showTime;
-  if (s.showTime && tiles) $("time").textContent = "Time on this board: " + fmt(elapsed()) + (done ? " (finished)" : "");
+  $("time").hidden = !m.showTime;
+  if (m.showTime && tiles) $("time").textContent = "Time on this board: " + fmt(elapsed()) + (done ? " (finished)" : "");
 }
 
 // ---------- boot ----------
+// Read one run's save. Solved placements (proofs) are rebuilt from saved
+// boards too, so play from before they were kept still uploads.
+function loadRun(run, raw) {
+  const v = {
+    last: Number.isInteger(raw.last) ? Math.max(0, Math.min(LAST, raw.last)) : 0,
+    level: 1,
+    attempts: raw.attempts && typeof raw.attempts === "object" && !Array.isArray(raw.attempts) ? raw.attempts : {},
+    proofs: {}
+  };
+  const rp = raw.proofs && typeof raw.proofs === "object" ? raw.proofs : {};
+  for (let lv = 1; lv <= LAST; lv++) {
+    const L = boardFor(run, lv), k = akey(run, lv);
+    const fromBoard = v.attempts[k] && proofFor(L, v.attempts[k].tiles);
+    const saved = Array.isArray(rp[k]) && rp[k].length === L.size && rp[k].every(Number.isInteger) ? rp[k] : null;
+    if (fromBoard || saved) v.proofs[k] = (fromBoard || saved).slice().sort((x, y) => x - y);
+  }
+  const maxOpen = Math.min(v.last + 1, LAST);
+  v.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxOpen ? raw.level : maxOpen;
+  return v;
+}
+
 async function boot() {
   try {
-    const res = await fetch("campaign-v1.json", { cache: "no-cache" });
-    if (!res.ok) throw Error("HTTP " + res.status);
+    const [res, ord] = await Promise.all([
+      fetch("campaign-v1.json", { cache: "no-cache" }), fetch("campaign-mixed-v2.json", { cache: "no-cache" })]);
+    if (!res.ok || !ord.ok) throw Error("HTTP " + res.status + "/" + ord.status);
     campaign = await res.json();
-    const err = checkCampaign(campaign);
+    const order = await ord.json();
+    const err = checkCampaign(campaign) || checkOrder(order, campaign);
     if (err) throw Error(err);
+    RUNS["classic-v1"].order = campaign.levels.map(L => L.level);
+    RUNS["mixed-v2"].order = order.levels.map(e => e.sourceLevel);
   } catch (e) {
     $("app").innerHTML = '<section class="panel error"><h2>Couldn\'t load the puzzles.</h2><p class="sub">Open this page from a web server (not as a local file) and refresh.</p></section>';
     console.error(e);
@@ -621,32 +740,35 @@ async function boot() {
   }
   LAST = campaign.levels.length;
 
-  const raw = readSave();
-  s = {
-    name: typeof raw.name === "string" ? raw.name.slice(0, 32) : "",
-    last: Number.isInteger(raw.last) ? Math.max(0, Math.min(LAST, raw.last)) : 0,
-    level: 1,
-    attempts: raw.attempts && typeof raw.attempts === "object" && !Array.isArray(raw.attempts) ? raw.attempts : {},
-    showTime: raw.showTime !== false,
-    zoom: raw.zoom === true,
-    proofs: {}
+  const legacy = readJSON(CATALOG), meta = readJSON(META_KEY);
+  for (const run of Object.values(RUNS)) saves[run.id] = loadRun(run, run.id === "classic-v1" ? legacy : readJSON(run.key));
+  // Settings carry over from the original save the first time.
+  const src = RUNS[meta.run] ? meta : legacy;
+  m = {
+    run: meta.run,
+    name: typeof src.name === "string" ? src.name.slice(0, 32) : "",
+    showTime: src.showTime !== false,
+    zoom: src.zoom === true,
+    hints: {}
   };
-  // Solved placements per level, used to upload progress after sign-in.
-  // Rebuilt from saved boards too, so play from before this existed counts.
-  const rp = raw.proofs && typeof raw.proofs === "object" ? raw.proofs : {};
-  campaign.levels.forEach(L => {
-    const k = L.level;
-    const fromBoard = s.attempts[k] && proofFor(L, s.attempts[k].tiles);
-    const saved = Array.isArray(rp[k]) && rp[k].length === L.size && rp[k].every(Number.isInteger) ? rp[k] : null;
-    if (fromBoard || saved) s.proofs[k] = (fromBoard || saved).slice().sort((x, y) => x - y);
-  });
-  const maxOpen = Math.min(s.last + 1, LAST);
-  s.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxOpen ? raw.level : maxOpen;
+  // Hints only ever come from a recorded use; nothing is guessed.
+  const rh = meta.hints && typeof meta.hints === "object" ? meta.hints : {};
+  for (const L of campaign.levels) {
+    const id = boardIdOf(L), c = rh[id];
+    if (Number.isInteger(c) && c >= 0 && c < L.size * L.size) m.hints[id] = c;
+  }
+  // Players with an original-order game keep it; new players start mixed.
+  if (!RUNS[m.run]) {
+    const t = legacy.attempts && typeof legacy.attempts === "object" ? Object.values(legacy.attempts) : [];
+    const begun = saves["classic-v1"].last > 0 || t.some(a => a && Array.isArray(a.tiles) && a.tiles.some(Boolean));
+    m.run = begun ? "classic-v1" : "mixed-v2";
+  }
+  R = RUNS[m.run]; s = saves[R.id];
 
-  $("name").value = s.name;
-  $("showtime").checked = s.showTime;
+  $("name").value = m.name;
+  $("showtime").checked = m.showTime;
   wire();
-  setZoom(s.zoom);
+  setZoom(m.zoom);
   start();
   setInterval(tickTime, 500);
   tickTime();
@@ -657,12 +779,14 @@ async function boot() {
 // The server re-checks every solve; the browser only sends placements.
 const CFG = window.BOUCHEDOKU_CONFIG || {};
 const ONLINE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
-const online = { sb: null, user: null, me: null, rows: null, busy: null, again: false, err: "", ready: false, problem: "" };
+// me: { name, runs: { [run id]: { level, rank } } }; problem: sticky sync message per run.
+const online = { sb: null, user: null, me: null, rows: null, busy: null, again: false, err: "", ready: false, problem: {} };
 
 const ERRORS = {
   not_signed_in: "You're signed out.",
   anonymous_not_allowed: "Sign in with Google to join the leaderboard.",
   not_next_level: "the server expected a different level",
+  no_such_campaign: "this page is newer than the leaderboard",
   no_such_level: "that level doesn't exist",
   wrong_count: "wrong number of faces",
   bad_cell: "a face is off the board",
@@ -672,6 +796,7 @@ const ERRORS = {
   rule_touch: "two faces touch",
   bad_name: "Pick a name with at least one visible character."
 };
+const isNetErr = e => !e.code && /fetch|network|Failed/i.test(e.message || "");
 function errText(e) {
   const m = (e && e.message) || String(e);
   for (const k in ERRORS) if (m.includes(k)) return ERRORS[k];
@@ -728,13 +853,13 @@ async function signIn() {
 async function signOut() {
   if (!online.sb) return;
   await online.sb.auth.signOut();
-  online.user = null; online.me = null; online.problem = "";
+  online.user = null; online.me = null; online.problem = {};
   renderAccount(); await refreshBoard();
 }
 
 async function deleteMe() {
   if (!online.user) return;
-  if (!confirm("Remove your name and level from the shared leaderboard and sign out? Your progress on this device stays, and signing in again re-uploads it.")) return;
+  if (!confirm("Remove your name, levels and hint record from the shared leaderboards and sign out? Your progress on this device stays, and signing in again re-uploads it.")) return;
   const { error } = await online.sb.rpc("bd_delete_me");
   if (error) { setSync(errText(error)); return; }
   await signOut();
@@ -743,8 +868,8 @@ async function deleteMe() {
 async function setServerName(name) {
   const { data, error } = await online.sb.rpc("bd_set_name", { p_name: name });
   if (error) { setSync(errText(error)); return; }
-  s.name = data.name; save();
-  online.me = Object.assign(online.me || {}, { name: data.name });
+  m.name = data.name; save();
+  online.me = Object.assign(online.me || { runs: {} }, { name: data.name });
   $("name").value = data.name;
   renderAccount(); await refreshBoard();
 }
@@ -761,37 +886,77 @@ function sync() {
 
 async function syncOnce() {
   setSync("Syncing…");
-  const me = await online.sb.rpc("bd_me");
-  if (me.error) { setSync(errText(me.error)); return; }
-  online.me = me.data;
-  const start = me.data.level | 0;
-  let lvl = start, problem = "";
-  while (lvl < LAST && s.proofs[lvl + 1]) {
-    const r = await online.sb.rpc("bd_submit", { p_level: lvl + 1, p_cells: s.proofs[lvl + 1] });
-    if (r.error) {
-      const net = !r.error.code && /fetch|network|Failed/i.test(r.error.message || "");
-      problem = net ? "Level " + (lvl + 1) + " isn't saved yet: can't reach the leaderboard. It'll retry automatically."
-                    : "Level " + (lvl + 1) + " wasn't accepted: " + errText(r.error);
-      if (/rule_|wrong_count|bad_cell/.test(r.error.message || "")) delete s.proofs[lvl + 1];   // bad local data; stop retrying it
-      break;
+  const me = { name: null, runs: {} };
+  let hints = [];
+  // Each run uploads to its own record, in order, checked against its own boards.
+  for (const run of Object.values(RUNS)) {
+    const sv = saves[run.id];
+    const r0 = await online.sb.rpc("bd_me_run", { p_campaign: run.id });
+    if (r0.error) { setSync(errText(r0.error)); return; }
+    me.name = r0.data.name; hints = r0.data.hints || [];
+    const start = r0.data.level | 0;
+    let lvl = start, problem = "";
+    while (lvl < LAST && sv.proofs[akey(run, lvl + 1)]) {
+      const k = akey(run, lvl + 1);
+      const r = await online.sb.rpc("bd_submit_run", { p_campaign: run.id, p_level: lvl + 1, p_cells: sv.proofs[k] });
+      if (r.error) {
+        problem = isNetErr(r.error) ? "Level " + (lvl + 1) + " isn't saved yet: can't reach the leaderboard. It'll retry automatically."
+                                    : "Level " + (lvl + 1) + " wasn't accepted: " + errText(r.error);
+        if (/rule_|wrong_count|bad_cell/.test(r.error.message || "")) delete sv.proofs[k];   // bad local data; stop retrying it
+        break;
+      }
+      lvl = r.data.level;
     }
-    lvl = r.data.level;
+    let rank = r0.data.rank;
+    if (lvl > start) { const r1 = await online.sb.rpc("bd_me_run", { p_campaign: run.id }); if (!r1.error) rank = r1.data.rank; }
+    me.runs[run.id] = { level: lvl, rank };
+    if (lvl > sv.last) sv.last = lvl;            // progress from another device unlocks here too
+    saveRun(run);
+    if (problem) online.problem[run.id] = problem;
+    else if (lvl > start) online.problem[run.id] = "";
   }
-  online.me.level = lvl;
-  if (lvl > s.last) { s.last = lvl; }           // progress from another device unlocks here too
-  save(); score();
-  if (problem) online.problem = problem;
-  else if (lvl > start) online.problem = "";
-  if (online.problem) setSync(online.problem);
-  else if (s.last > lvl) setSync("Saved up to level " + lvl + ". Replay level " + (lvl + 1) + " on this device to add the rest.");
-  else setSync(lvl ? "Saved: last completed level " + lvl + "." : "Signed in. Solve level 1 to get on the board.");
+  online.me = me;
+  await syncHints(hints);
+  score(); paint();
+  renderSync();
   renderAccount();
   await refreshBoard();
 }
 
+// Hints: the account's record wins; hints spent on this device while
+// signed out or offline are added to the account.
+async function syncHints(server) {
+  const known = new Set();
+  for (const h of server) {
+    const L = campaign.levels[h.board - 1];
+    if (!L || !Number.isInteger(h.cell)) continue;
+    m.hints[boardIdOf(L)] = h.cell; known.add(boardIdOf(L));
+  }
+  for (const id of Object.keys(m.hints)) {
+    if (known.has(id)) continue;
+    const r = await online.sb.rpc("bd_use_hint", { p_board: Number(id.slice(6)), p_cell: m.hints[id] });
+    if (!r.error) m.hints[id] = r.data.cell;
+  }
+  saveMeta();
+}
+
+function renderSync() {
+  if (!online.user || !online.me) return;
+  const mine = online.me.runs[R.id] || { level: 0 };
+  const other = Object.values(RUNS).find(r => r !== R);
+  const lvl = mine.level;
+  let t = online.problem[R.id]
+    || (s.last > lvl ? "Saved up to level " + lvl + ". Replay level " + (lvl + 1) + " on this device to add the rest."
+    : lvl ? "Saved: last completed level " + lvl + "." : "Signed in. Solve level 1 to get on this board.");
+  if (online.problem[other.id]) t += " " + other.label + ": " + online.problem[other.id];
+  setSync(t);
+}
+
 async function refreshBoard() {
   if (!online.sb) { renderBoard(); return; }
-  const { data, error } = await online.sb.rpc("bd_leaderboard", { p_limit: 50 });
+  const run = R.id;
+  const { data, error } = await online.sb.rpc("bd_leaderboard_run", { p_campaign: run, p_limit: 50 });
+  if (run !== R.id) return;                     // switched runs while loading
   online.err = error ? errText(error) : "";
   if (!error) online.rows = data;
   renderBoard();
@@ -828,7 +993,7 @@ function renderBoard() {
   body.replaceChildren();
   if (!ONLINE) {
     const tr = document.createElement("tr");
-    cell(tr, "—", "rk"); cell(tr, s.name || "You", "name"); cell(tr, s.last ? String(s.last) : "—");
+    cell(tr, "—", "rk"); cell(tr, m.name || "You", "name"); cell(tr, s.last ? String(s.last) : "—");
     body.append(tr); return;
   }
   if (online.err && !online.rows) {
@@ -844,10 +1009,11 @@ function renderBoard() {
     body.append(tr);
   }
   // Signed-in player below the top 50: show their own row after a gap.
-  if (online.user && online.me && online.me.rank && !rows.some(r => r.me)) {
+  const mine = online.user && online.me && online.me.runs[R.id];
+  if (mine && mine.rank && !rows.some(r => r.me)) {
     const gap = document.createElement("tr"); gap.className = "gap"; const td = cell(gap, "…"); td.colSpan = 3; body.append(gap);
     const tr = document.createElement("tr"); tr.className = "me";
-    cell(tr, String(online.me.rank), "rk"); cell(tr, (online.me.name || "You") + " (you)", "name"); cell(tr, String(online.me.level));
+    cell(tr, String(mine.rank), "rk"); cell(tr, (online.me.name || "You") + " (you)", "name"); cell(tr, String(mine.level));
     body.append(tr);
   }
 }

@@ -25,7 +25,7 @@ This is a solo hobby project with no bug bounty. Good-faith reports are apprecia
 In scope:
 
 - The game page (index.html) and its JavaScript.
-- The leaderboard database functions in `supabase/schema.sql`: anything that lets someone record a level without a valid solve, skip levels, change another player's row, lower someone's progress, or read data beyond rank, nickname and level.
+- The leaderboard database functions in `supabase/schema.sql` and `supabase/mixed-campaign.sql`: anything that lets someone record a level without a valid solve, skip levels, change another player's row, lower someone's progress, or read data beyond rank, nickname and level.
 - Anything in this repository that exposes a secret, credential, or personal data.
 
 Out of scope:
@@ -46,14 +46,14 @@ Out of scope:
 
 - Without signing in, nothing is sent anywhere. Progress, the in-progress board, settings and an optional local name stay in your browser's local storage.
 - Signing in uses Google through Supabase Auth. Supabase keeps the account's email and sign-in record; it is never shown on the leaderboard or sent to the page by the game's functions.
-- The leaderboard table stores only: account ID, the nickname you choose, and your last completed level. Rank, nickname and level are public. No dates, times, or solve history.
+- The leaderboard stores only: account ID, the nickname you choose, your last completed level in each campaign, and which boards you've used your hint on (board number and the tile shown). Rank, nickname and level are public; hint records aren't shown to anyone. No dates, times, or solve history.
 - No analytics. Supabase sets its own session storage for sign-in.
 - **Remove me from the leaderboard** deletes your row. To delete the sign-in record as well, ask me through the private channel above.
 
 ## Hardening in place
 
 - Tables live in a private schema the public API can't reach; row-level security is on with no policies, and table privileges are revoked.
-- The browser can only call five functions: read the board, read your own row, set your nickname, submit a solve, remove your own row. Execute rights are granted explicitly; Supabase's defaults are revoked first.
-- A solve is accepted only if the player is signed in (not anonymous), the level is exactly their next level, and the placements satisfy every rule on the server's own copy of the fixed board. A claimed level number is never trusted.
+- The browser can only call nine functions: the original five (read the board, read your own row, set your nickname, submit a solve, remove your own row) and four campaign-aware ones (read a campaign's board, read your own rows and hints, submit a solve in a campaign, spend a board's hint). Execute rights are granted explicitly; Supabase's defaults are revoked first.
+- A solve is accepted only if the player is signed in (not anonymous), the level is exactly their next level, and the placements satisfy every rule on the server's own copy of the board that level plays in that campaign. A claimed level number is never trusted.
 - Repeats and replays of earlier levels are no-ops, and submits lock the player's row, so retries and races can't double-count or lower progress.
 - Players are keyed by account ID, never by nickname. Nicknames are trimmed, stripped of control characters, capped at 32 characters, and rendered as text.

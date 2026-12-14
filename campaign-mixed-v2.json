@@ -1,0 +1,506 @@
+{
+  "version": "bouchedoku-campaign-mixed-v2",
+  "sourceVersion": "bouchedoku-campaign-v1",
+  "levels": [
+    {
+      "level": 1,
+      "sourceLevel": 1,
+      "size": 5
+    },
+    {
+      "level": 2,
+      "sourceLevel": 95,
+      "size": 12
+    },
+    {
+      "level": 3,
+      "sourceLevel": 27,
+      "size": 7
+    },
+    {
+      "level": 4,
+      "sourceLevel": 81,
+      "size": 10
+    },
+    {
+      "level": 5,
+      "sourceLevel": 97,
+      "size": 12
+    },
+    {
+      "level": 6,
+      "sourceLevel": 36,
+      "size": 8
+    },
+    {
+      "level": 7,
+      "sourceLevel": 85,
+      "size": 11
+    },
+    {
+      "level": 8,
+      "sourceLevel": 23,
+      "size": 7
+    },
+    {
+      "level": 9,
+      "sourceLevel": 94,
+      "size": 11
+    },
+    {
+      "level": 10,
+      "sourceLevel": 74,
+      "size": 10
+    },
+    {
+      "level": 11,
+      "sourceLevel": 14,
+      "size": 6
+    },
+    {
+      "level": 12,
+      "sourceLevel": 29,
+      "size": 7
+    },
+    {
+      "level": 13,
+      "sourceLevel": 66,
+      "size": 10
+    },
+    {
+      "level": 14,
+      "sourceLevel": 62,
+      "size": 9
+    },
+    {
+      "level": 15,
+      "sourceLevel": 11,
+      "size": 6
+    },
+    {
+      "level": 16,
+      "sourceLevel": 86,
+      "size": 11
+    },
+    {
+      "level": 17,
+      "sourceLevel": 72,
+      "size": 10
+    },
+    {
+      "level": 18,
+      "sourceLevel": 35,
+      "size": 7
+    },
+    {
+      "level": 19,
+      "sourceLevel": 91,
+      "size": 11
+    },
+    {
+      "level": 20,
+      "sourceLevel": 67,
+      "size": 10
+    },
+    {
+      "level": 21,
+      "sourceLevel": 92,
+      "size": 11
+    },
+    {
+      "level": 22,
+      "sourceLevel": 7,
+      "size": 5
+    },
+    {
+      "level": 23,
+      "sourceLevel": 56,
+      "size": 9
+    },
+    {
+      "level": 24,
+      "sourceLevel": 37,
+      "size": 8
+    },
+    {
+      "level": 25,
+      "sourceLevel": 21,
+      "size": 7
+    },
+    {
+      "level": 26,
+      "sourceLevel": 17,
+      "size": 6
+    },
+    {
+      "level": 27,
+      "sourceLevel": 41,
+      "size": 8
+    },
+    {
+      "level": 28,
+      "sourceLevel": 15,
+      "size": 6
+    },
+    {
+      "level": 29,
+      "sourceLevel": 31,
+      "size": 7
+    },
+    {
+      "level": 30,
+      "sourceLevel": 50,
+      "size": 8
+    },
+    {
+      "level": 31,
+      "sourceLevel": 53,
+      "size": 9
+    },
+    {
+      "level": 32,
+      "sourceLevel": 34,
+      "size": 7
+    },
+    {
+      "level": 33,
+      "sourceLevel": 9,
+      "size": 6
+    },
+    {
+      "level": 34,
+      "sourceLevel": 96,
+      "size": 12
+    },
+    {
+      "level": 35,
+      "sourceLevel": 57,
+      "size": 9
+    },
+    {
+      "level": 36,
+      "sourceLevel": 78,
+      "size": 10
+    },
+    {
+      "level": 37,
+      "sourceLevel": 10,
+      "size": 6
+    },
+    {
+      "level": 38,
+      "sourceLevel": 52,
+      "size": 9
+    },
+    {
+      "level": 39,
+      "sourceLevel": 40,
+      "size": 8
+    },
+    {
+      "level": 40,
+      "sourceLevel": 79,
+      "size": 10
+    },
+    {
+      "level": 41,
+      "sourceLevel": 89,
+      "size": 11
+    },
+    {
+      "level": 42,
+      "sourceLevel": 42,
+      "size": 8
+    },
+    {
+      "level": 43,
+      "sourceLevel": 12,
+      "size": 6
+    },
+    {
+      "level": 44,
+      "sourceLevel": 47,
+      "size": 8
+    },
+    {
+      "level": 45,
+      "sourceLevel": 55,
+      "size": 9
+    },
+    {
+      "level": 46,
+      "sourceLevel": 25,
+      "size": 7
+    },
+    {
+      "level": 47,
+      "sourceLevel": 16,
+      "size": 6
+    },
+    {
+      "level": 48,
+      "sourceLevel": 32,
+      "size": 7
+    },
+    {
+      "level": 49,
+      "sourceLevel": 68,
+      "size": 10
+    },
+    {
+      "level": 50,
+      "sourceLevel": 19,
+      "size": 6
+    },
+    {
+      "level": 51,
+      "sourceLevel": 22,
+      "size": 7
+    },
+    {
+      "level": 52,
+      "sourceLevel": 73,
+      "size": 10
+    },
+    {
+      "level": 53,
+      "sourceLevel": 98,
+      "size": 12
+    },
+    {
+      "level": 54,
+      "sourceLevel": 33,
+      "size": 7
+    },
+    {
+      "level": 55,
+      "sourceLevel": 38,
+      "size": 8
+    },
+    {
+      "level": 56,
+      "sourceLevel": 18,
+      "size": 6
+    },
+    {
+      "level": 57,
+      "sourceLevel": 61,
+      "size": 9
+    },
+    {
+      "level": 58,
+      "sourceLevel": 26,
+      "size": 7
+    },
+    {
+      "level": 59,
+      "sourceLevel": 83,
+      "size": 10
+    },
+    {
+      "level": 60,
+      "sourceLevel": 59,
+      "size": 9
+    },
+    {
+      "level": 61,
+      "sourceLevel": 90,
+      "size": 11
+    },
+    {
+      "level": 62,
+      "sourceLevel": 24,
+      "size": 7
+    },
+    {
+      "level": 63,
+      "sourceLevel": 49,
+      "size": 8
+    },
+    {
+      "level": 64,
+      "sourceLevel": 82,
+      "size": 10
+    },
+    {
+      "level": 65,
+      "sourceLevel": 64,
+      "size": 9
+    },
+    {
+      "level": 66,
+      "sourceLevel": 88,
+      "size": 11
+    },
+    {
+      "level": 67,
+      "sourceLevel": 63,
+      "size": 9
+    },
+    {
+      "level": 68,
+      "sourceLevel": 28,
+      "size": 7
+    },
+    {
+      "level": 69,
+      "sourceLevel": 80,
+      "size": 10
+    },
+    {
+      "level": 70,
+      "sourceLevel": 20,
+      "size": 6
+    },
+    {
+      "level": 71,
+      "sourceLevel": 44,
+      "size": 8
+    },
+    {
+      "level": 72,
+      "sourceLevel": 99,
+      "size": 12
+    },
+    {
+      "level": 73,
+      "sourceLevel": 54,
+      "size": 9
+    },
+    {
+      "level": 74,
+      "sourceLevel": 43,
+      "size": 8
+    },
+    {
+      "level": 75,
+      "sourceLevel": 69,
+      "size": 10
+    },
+    {
+      "level": 76,
+      "sourceLevel": 13,
+      "size": 6
+    },
+    {
+      "level": 77,
+      "sourceLevel": 45,
+      "size": 8
+    },
+    {
+      "level": 78,
+      "sourceLevel": 5,
+      "size": 5
+    },
+    {
+      "level": 79,
+      "sourceLevel": 48,
+      "size": 8
+    },
+    {
+      "level": 80,
+      "sourceLevel": 84,
+      "size": 11
+    },
+    {
+      "level": 81,
+      "sourceLevel": 39,
+      "size": 8
+    },
+    {
+      "level": 82,
+      "sourceLevel": 3,
+      "size": 5
+    },
+    {
+      "level": 83,
+      "sourceLevel": 58,
+      "size": 9
+    },
+    {
+      "level": 84,
+      "sourceLevel": 93,
+      "size": 11
+    },
+    {
+      "level": 85,
+      "sourceLevel": 75,
+      "size": 10
+    },
+    {
+      "level": 86,
+      "sourceLevel": 8,
+      "size": 5
+    },
+    {
+      "level": 87,
+      "sourceLevel": 60,
+      "size": 9
+    },
+    {
+      "level": 88,
+      "sourceLevel": 77,
+      "size": 10
+    },
+    {
+      "level": 89,
+      "sourceLevel": 4,
+      "size": 5
+    },
+    {
+      "level": 90,
+      "sourceLevel": 65,
+      "size": 9
+    },
+    {
+      "level": 91,
+      "sourceLevel": 46,
+      "size": 8
+    },
+    {
+      "level": 92,
+      "sourceLevel": 6,
+      "size": 5
+    },
+    {
+      "level": 93,
+      "sourceLevel": 70,
+      "size": 10
+    },
+    {
+      "level": 94,
+      "sourceLevel": 2,
+      "size": 5
+    },
+    {
+      "level": 95,
+      "sourceLevel": 51,
+      "size": 8
+    },
+    {
+      "level": 96,
+      "sourceLevel": 30,
+      "size": 7
+    },
+    {
+      "level": 97,
+      "sourceLevel": 100,
+      "size": 12
+    },
+    {
+      "level": 98,
+      "sourceLevel": 76,
+      "size": 10
+    },
+    {
+      "level": 99,
+      "sourceLevel": 87,
+      "size": 11
+    },
+    {
+      "level": 100,
+      "sourceLevel": 71,
+      "size": 10
+    }
+  ]
+}

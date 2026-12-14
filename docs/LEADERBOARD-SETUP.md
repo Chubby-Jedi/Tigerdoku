@@ -17,8 +17,11 @@ In the project, open **SQL Editor** → **New query**:
 
 1. Paste all of `supabase/schema.sql` and click **Run**.
 2. Paste all of `supabase/campaign-seed.sql` and click **Run**.
+3. Paste all of `supabase/mixed-campaign.sql` and click **Run**. This adds the mixed-size campaign, its separate leaderboard, and one-hint-per-board tracking. It doesn't change anything the earlier two files set up.
 
-Both are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;`. It should say 100.
+All three are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;` (should say 100) and `select count(*) from bd_private.campaign_order;` (should also say 100). Step 3 stops and changes nothing if its order doesn't match the 100 boards.
+
+**Order matters on an existing project:** run step 3 before the page that uses it goes live. The new page calls functions that only exist after step 3.
 
 ## 3. Create the Google sign-in client
 
@@ -76,10 +79,12 @@ Sign in with two different Google accounts (a phone and a laptop works) and conf
 
 | Where | What | Who sees it |
 | --- | --- | --- |
-| `bd_private.players` | account ID, nickname, last completed level | rank, nickname and level are public; the account ID isn't |
+| `bd_private.players` | account ID, nickname, last completed level in the original order | rank, nickname and level are public; the account ID isn't |
+| `bd_private.progress` | account ID, campaign, last completed level in it (mixed sizes) | rank, nickname and level are public |
+| `bd_private.hints` | account ID, board number, the tile the hint showed | nobody; only used to keep one hint per board |
 | Supabase Auth (built in) | the Google account's email and sign-in record | only you, in the dashboard |
 
-If a player asks to be fully deleted: they can remove their row with **Remove me from the leaderboard**. To delete the sign-in record too, go to **Authentication → Users** and delete that user.
+If a player asks to be fully deleted: they can remove their rows (both campaigns and hints) with **Remove me from the leaderboard**. To delete the sign-in record too, go to **Authentication → Users** and delete that user.
 
 ## Re-running the tests
 
@@ -90,11 +95,15 @@ node tools/check-campaign.cjs
 ```
 
 ```bash
-psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql
+psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql -f supabase/mixed-campaign.sql
 ```
 
 ```bash
 PGURL=postgres://postgres@localhost:5433/<local test db> node supabase/tests/sql-test.cjs
 ```
 
-The last one needs `npm install pg`. Never run `local-shim.sql` on Supabase itself.
+```bash
+PGURL=postgres://postgres@localhost:5433/<local test db> node supabase/tests/mixed-test.cjs
+```
+
+The last two need `npm install pg`. Never run `local-shim.sql` on Supabase itself.

@@ -10,13 +10,17 @@ const { Pool } = require("pg");
 const pool = new Pool({ connectionString: process.env.PGURL, max: 8 });
 const PORT = Number(process.env.PORT || 8766);
 
-// Function signatures exposed by schema.sql (name -> ordered [arg, type]).
+// Function signatures exposed by schema.sql and mixed-campaign.sql (name -> ordered [arg, type]).
 const FNS = {
   bd_leaderboard: [["p_limit", "int"]],
   bd_me: [],
   bd_set_name: [["p_name", "text"]],
   bd_submit: [["p_level", "int"], ["p_cells", "int[]"]],
-  bd_delete_me: []
+  bd_delete_me: [],
+  bd_leaderboard_run: [["p_campaign", "text"], ["p_limit", "int"]],
+  bd_me_run: [["p_campaign", "text"]],
+  bd_submit_run: [["p_campaign", "text"], ["p_level", "int"], ["p_cells", "int[]"]],
+  bd_use_hint: [["p_board", "int"], ["p_cell", "int"]]
 };
 
 function claimsFrom(req) {
