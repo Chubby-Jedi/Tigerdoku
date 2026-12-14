@@ -100,7 +100,10 @@
     width: 86%; height: 86%; object-fit: contain;
     filter: drop-shadow(0 2px 1px #43213451); pointer-events: none;
   }
-  .cell.marked { text-shadow: 0 1px 3px #602553b3; }
+  /* Marked tile: centered deep-plum X, ~77% of the tile edge, scales with the tile */
+  .cell.marked { color: #512642; text-shadow: none; }
+  .cell .mark-icon { display: block; width: 94%; height: 94%; pointer-events: none; }
+  .cell .mark-icon path { stroke: currentColor; stroke-width: 3.7; stroke-linecap: round; fill: none; }
   .cell:focus-visible { outline: 3px solid #fff; outline-offset: -5px; z-index: 2; box-shadow: inset 0 0 0 5px #6f2d87; }
   /* conflicts: red ring plus hatching, so it doesn't rely on color alone */
   .cell.bad::after, .cell.hot::after {
@@ -356,6 +359,17 @@ function store() {
 }
 
 // ---------- board setup ----------
+const SVGNS = "http://www.w3.org/2000/svg";
+function markIcon() {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("class", "mark-icon"); svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(SVGNS, "path");
+  path.setAttribute("d", "M4 4l16 16M20 4L4 20");
+  svg.append(path);
+  return svg;
+}
+
 function faceImg() {
   const i = new Image(); i.src = FACE; i.alt = ""; i.draggable = false; return i;
 }
@@ -491,7 +505,7 @@ function paint(msg) {
     btn.classList.toggle("marked", v === MARK);
     btn.replaceChildren();
     if (v === FACE_T) btn.append(faceImg());
-    else if (v === MARK) btn.textContent = "×";
+    else if (v === MARK) btn.append(markIcon());
     btn.setAttribute("aria-label",
       "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
       (v === FACE_T ? "face" : v === MARK ? "marked" : "empty") +
