@@ -241,13 +241,18 @@
   .tagbox:empty { display: none; }
   .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 14px 0 10px; padding: 0; list-style: none; }
   .podium:empty { display: none; }
-  .spot { min-width: 0; background: #282a22; border: 1px solid #494a3e; border-radius: 9px; display: flex; align-items: center; gap: 8px; padding: 8px 7px; }
-  .spot.r1 { background: linear-gradient(120deg, #3e3322, #282a22); border-color: #8b724a; }
-  .spot.me { box-shadow: inset 0 0 0 1px var(--gold); }
-  .place { flex: none; font: 800 10px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--chip); padding: 5px; border-radius: 5px; background: #161b18; }
-  .spot > div { min-width: 0; }
-  .spot b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .spot small { display: block; color: #c5c4ad; font-size: 10px; }
+  /* Top three: medal badges (gold, silver, bronze) keyed to the displayed rank, numerals always shown. */
+  .bd-rank[data-rank="1"] { --rank-light: #ffe6a3; --rank-dark: #ffc65e; --rank-line: #dca643; --rank-wash: rgba(246,187,84,.13); }
+  .bd-rank[data-rank="2"] { --rank-light: #f2f6ff; --rank-dark: #b9c9dd; --rank-line: #9eadc3; --rank-wash: rgba(183,200,224,.11); }
+  .bd-rank[data-rank="3"] { --rank-light: #ffdbc1; --rank-dark: #e69c73; --rank-line: #bc7954; --rank-wash: rgba(230,149,103,.12); }
+  .bd-rank-medal { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; color: #211a16; border: 1px solid var(--rank-light); background: linear-gradient(145deg, var(--rank-light), var(--rank-dark)); font: 900 23px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; box-shadow: inset 0 1px rgba(255,255,255,.45), 0 2px 6px rgba(0,0,0,.30); }
+  .bd-rank-tile { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid var(--rank-line); border-radius: 11px; background: linear-gradient(125deg, var(--rank-wash), transparent 84%), #23241e; }
+  .bd-rank-tile[data-rank="1"] { box-shadow: inset 0 0 0 1px rgba(255,198,94,.42); }
+  .bd-rank-tile.me { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .bd-rank-tile .bd-rank-player { min-width: 0; }
+  .bd-rank-tile .bd-rank-name { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bd-rank-tile small { display: block; color: #c5c4ad; font-size: 11px; white-space: nowrap; }
+  .bd-rank-medal--table { width: 24px; height: 24px; border-radius: 7px; font-size: 14px; box-shadow: none; }
   .wl-scroll { max-height: 300px; overflow: auto; border-top: 1px solid #414239; scrollbar-color: #545c46 #20241d; flex: 1 1 auto; }
   .wl-scroll:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .wtable { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
@@ -259,6 +264,16 @@
   .wtable td.name { overflow-wrap: anywhere; }
   .wtable td.name i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 2px; background: var(--chip); vertical-align: 1px; }
   .wtable tr.me td { color: var(--gold); }
+  @media (max-width: 480px) {
+    .bd-rank-tile { padding: 7px 6px; gap: 5px; }
+    .bd-rank-tile .bd-rank-medal { width: 29px; height: 29px; font-size: 19px; border-radius: 8px; }
+  }
+  @media (max-width: 360px) {
+    .podium { gap: 4px; }
+    .bd-rank-tile { padding: 6px 5px; gap: 4px; }
+    .bd-rank-tile .bd-rank-medal { width: 26px; height: 26px; font-size: 17px; border-radius: 7px; }
+    .bd-rank-tile small { font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; }
+  }
   .wtable td.state { color: var(--muted); text-align: left !important; font-weight: 500 !important; padding: 14px 4px; }
   .wtable tr.gap td { text-align: center; color: var(--muted); padding: 2px; }
   .footnote { color: var(--muted); font-size: 11px; margin: 9px 0 0; }
@@ -313,10 +328,8 @@
     .wl { padding: 12px 10px 8px; }
     .wl h2, .camp h2 { font-size: 23px; }
     .podium { gap: 4px; margin: 10px 0 8px; }
-    .spot { gap: 5px; padding: 6px 5px; }
-    .place { padding: 4px; font-size: 9px; }
-    .spot b { font-size: 11px; }
-    .spot small { font-size: 9px; }
+    .bd-rank-tile .bd-rank-name { font-size: 11.5px; }
+    .bd-rank-tile small { font-size: 10px; }
     .wl-scroll { max-height: 220px; }
     .camp { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
     .mosaic { min-height: 0; }
@@ -1316,17 +1329,26 @@ function renderWelcomeBoard() {
   const capped = rows.length >= BOARD_LIMIT;
   $("wlcount").textContent = rows.length ? (capped ? "Top " + rows.length : rows.length + (rows.length === 1 ? " player" : " players")) : "";
   if (!rows.length) { state("No one's on the board yet. Clear Level 1 to be first."); return; }
-  rows.slice(0, 3).forEach((r, k) => {
+  // Medals follow the displayed rank (ties share one), never the row index; rank 4+ stays a plain number.
+  const medal = rank => rank >= 1 && rank <= 3;
+  rows.slice(0, 3).forEach(r => {
     const li = document.createElement("li");
-    li.className = "spot r" + (k + 1) + (r.me ? " me" : ""); li.style.setProperty("--chip", CHIPS[k]);
-    const pl = document.createElement("span"); pl.className = "place"; pl.textContent = String(r.rank).padStart(2, "0");
+    li.className = "spot" + (medal(r.rank) ? " bd-rank bd-rank-tile" : "") + (r.me ? " me" : "");
+    if (medal(r.rank)) li.dataset.rank = r.rank;
+    const pl = document.createElement("span"); pl.className = "bd-rank-medal";
+    const sr = document.createElement("span"); sr.className = "sr"; sr.textContent = "Rank ";
+    pl.append(sr, String(r.rank));
     const d = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small");
-    b.textContent = r.name + (r.me ? " (you)" : ""); sm.textContent = "Level " + r.level;   // text only
+    d.className = "bd-rank-player"; b.className = "bd-rank-name";
+    b.textContent = r.name + (r.me ? " (you)" : ""); b.title = b.textContent; sm.textContent = "Level " + r.level;   // text only; full name stays in the DOM
     d.append(b, sm); li.append(pl, d); pod.append(li);
   });
   rows.forEach((r, k) => {
     const tr = document.createElement("tr"); if (r.me) tr.className = "me";
-    cell(tr, String(r.rank));
+    if (medal(r.rank)) {
+      const m = document.createElement("span"); m.className = "bd-rank bd-rank-medal bd-rank-medal--table";
+      m.dataset.rank = r.rank; m.textContent = String(r.rank); cell(tr, "").append(m);
+    } else cell(tr, String(r.rank));
     const td = cell(tr, "", "name"); const i = document.createElement("i"); i.style.setProperty("--chip", CHIPS[k % CHIPS.length]); i.setAttribute("aria-hidden", "true");
     td.append(i, document.createTextNode(r.name + (r.me ? " (you)" : "")));
     cell(tr, String(r.level));
