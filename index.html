@@ -711,20 +711,26 @@ function tap(i, e) {
   pending = { i, timer: setTimeout(() => { pending = null; single(i); }, TAP_WINDOW) };
 }
 
-// Set tile i to value v as one undoable move.
+function isLockedFace(i) { return tiles[i] === FACE_T && sol.includes(i); }
+
+// Set tile i to value v. X changes are undoable; correct faces lock in.
 // Every face placement (double tap, double click, B/F keys) comes through here.
 function act(i, v) {
   if (out()) { say(OUT_MSG); return; }
   if (done) { say("This level is complete. Use Replay board to play it again."); return; }
   if (givens.has(i)) { say("That's a starter Bouche. It stays put."); return; }   // free, no life
+  if (isLockedFace(i)) { if (v !== FACE_T) say("That Bouche is locked in."); return; }
   const was = tiles[i];
   if (v === was) return;                 // includes a repeat on a correct face: free
   if (v === FACE_T && !sol.includes(i)) { wrongFace(i); return; }
   tiles[i] = v;
-  undo.push([[i, was]]);
+  if (v === FACE_T) {
+    // Don't let an earlier X action overwrite the newly locked face.
+    undo = undo.map(move => move.filter(([cell]) => cell !== i)).filter(move => move.length);
+  } else undo.push([[i, was]]);
   hot = -1;
   const where = "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
-  const msg = v === FACE_T ? "Bouche placed at " + where + "." : v === MARK ? where + " marked." : where + " cleared.";
+  const msg = v === FACE_T ? "Bouche locked in at " + where + "." : v === MARK ? where + " marked." : where + " cleared.";
   paint(msg);
   store();
 }
@@ -756,15 +762,16 @@ function doRestart() {
 function doUndo() {
   finishDrag(); cancelTap();
   if (done || out() || !undo.length) return;
-  for (const [i, was] of undo.pop().reverse()) tiles[i] = was;
+  for (const [i, was] of undo.pop().reverse()) if (!isLockedFace(i)) tiles[i] = was;
   hot = -1; paint("Undone."); store();
 }
 
 function doClear() {
   finishDrag(); cancelTap();
   if (out()) { say(OUT_MSG); return; }
+  const replay = done;
   const changes = [];
-  tiles.forEach((v, i) => { if (v !== EMPTY && !givens.has(i)) changes.push([i, v]); });
+  tiles.forEach((v, i) => { if (v !== EMPTY && !givens.has(i) && !isLockedFace(i)) changes.push([i, v]); });
   if (!changes.length && !done) return;
   if (done) {
     // Replay: fresh attempt. Campaign progress (s.last) is never lowered.
@@ -775,7 +782,7 @@ function doClear() {
     for (const [i] of changes) tiles[i] = EMPTY;
     undo.push(changes);
   }
-  hot = -1; paint("Board cleared."); store();
+  hot = -1; paint(replay ? "Board ready to replay." : "Marks cleared. Correct faces stay put."); store();
 }
 
 // One hint per board, recorded by board ID (so Undo, Clear, reload, replay
@@ -844,7 +851,7 @@ function paint(msg) {
       '<svg class="wrong-badge" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="#fff8ef" stroke="#771f36" stroke-width="1"/><circle cx="12" cy="12" r="7.7" fill="none" stroke="#b71c37" stroke-width="2.6"/><path d="M6.5 6.5l11 11" stroke="#b71c37" stroke-width="2.6" stroke-linecap="round"/></svg>');
     btn.setAttribute("aria-label",
       "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
-      (v === FACE_T ? (givens.has(i) ? "face, starter" : "face") : v === MARK ? "marked" : "empty") +
+      (v === FACE_T ? (givens.has(i) ? "face, starter" : isLockedFace(i) ? "face, locked" : "face") : v === MARK ? "marked" : "empty") +
       (why ? ", conflict: " + [...why].map(w => WHY[w]).join(", ") : "") +
       (i === hot ? ", hint" : "") + (wrongSquares.has(i) ? ", wrong guess, already ruled out" : ""));
   });
