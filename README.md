@@ -9,13 +9,13 @@ Place exactly one face in every row, every column and every color region. Faces 
 - **One campaign, mixed sizes.** Sizes jump around instead of climbing: 5, 12, 7, 10, 12, 8, 11, 7, … The same fixed order for everyone.
 - **The original small-to-big order is retired.** Its saves (browser key `bouchedoku-campaign-v1`) and server scores are archived untouched, but never loaded, shown or counted as mixed clears. Returning players start the mixed campaign at Level 1 unless they've already played it.
 - **Tap once for an X, twice for a Bouche**, tap a marked tile to clear it. Undo, Hint and Clear board work on touch or keyboard.
-- **Drag to mark:** hold the mouse button or swipe one finger across the board to put an X on every empty square you pass. Faces and existing Xs are skipped, and one drag is one Undo. (With game zoom on, a finger pans the board instead; the mouse still paints.)
+- **Drag to mark:** hold the mouse button or swipe one finger across the board to put an X on every empty square you pass. Faces and existing Xs are skipped, and one drag is one Undo.
 - **Win popup:** solving a level shows a trophy card with **Next level** and **Stay here** (Escape also closes it). It appears only on a fresh solve, never when a solved board loads, and the in-page Next level button stays. The last level says "Campaign complete!" with no Next level.
 - **Three lives per attempt**, shown as pixel hearts. A Bouche on a square outside the board's one solution is rejected and costs a life; X, clear, Undo and Hint are free. At zero the board locks until **Restart level** (same puzzle, empty grid, three lives; hints stay spent, progress unchanged). Lives are saved with the board, so reloading or Clear board doesn't refill them.
 - **Wrong guesses are remembered:** a rejected Bouche leaves a small red circle-with-slash in that square's top-right corner. It survives Undo, Clear board, reload and level switching, and trying the same square again costs no life. Restart level or Replay board starts fresh without them.
 - **Region colors** are picked at display time by `assets/region-palette.js`: twelve distinct swatches, with the most different ones given to regions that touch. The same layout always gets the same colors. The board files keep their original colors, which are used only if the helper fails to load.
 - **One hint per board.** It outlines one correct tile. Undo, Clear board, reload or replay don't give it back, and a hint recorded on a board earlier still counts; signed in, the account remembers it across devices.
-- **Zoom in** on big boards to pan around on a phone.
+- **Game Table layout:** charcoal page, board fit to the screen (no in-game zoom; browser pinch zoom still works), Undo / Hint / Clear board under the board, and campaign progress, How to play and the leaderboard in one sidebar. On phones the rules start folded below the controls.
 - Progress and the in-progress board are saved in your browser.
 
 ## Files

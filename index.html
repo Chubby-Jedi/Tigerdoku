@@ -3,101 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark">
 <title>BoucheDoku</title>
 <link rel="icon" href="assets/bouche-face.webp" type="image/webp">
 <style>
+  /* ---- Game Table theme: matte charcoal, warm ivory, amber hint, sage meter ---- */
   :root {
-    font-family: ui-rounded, system-ui, sans-serif;
-    color: #432c3d;
-    --wall: #3b2340;
-    --accent: #673360;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f7f4e9; color-scheme: dark;
+    --ink: #f7f4e9; --muted: #aaa9a0; --edge: #343732; --line: #484a40;
+    --amber: #f2c777; --sage: #b6ca91; --gold: #f6e1b4;
+    --panel: #242721; --panel-edge: #41443a;
+    --wall: #4a4b42;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
-    margin: 0; min-height: 100svh;
-    background:
-      radial-gradient(ellipse at 10% 0, #fedecb, transparent 48%),
-      radial-gradient(ellipse at 100% 100%, #e7d8f8, transparent 42%),
-      #f8f0ea;
+    margin: 0; min-height: 100svh; min-width: 300px;
+    background: radial-gradient(ellipse at 29% 26%, #252725 0%, #171918 53%, #121413 100%) fixed, #141615;
   }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
-    outline: 3px solid #6f2d87; outline-offset: 3px;
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--amber); outline-offset: 3px;
   }
-  button:disabled { opacity: .52; cursor: default; }
+  button:disabled { opacity: .45; cursor: default; }
   p { margin: 0; }
-  .sr-only {
+  .sr-only, .sr {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
+  .eyebrow { margin: 0; color: #adb9a0; font: 700 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .15em; text-transform: uppercase; }
 
-  header {
-    max-width: 1020px; margin: auto; padding: 24px 26px 14px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  /* ---- top bar ---- */
+  .bar {
+    width: min(1120px, 100% - 72px); height: 64px; margin: auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border-bottom: 1px solid var(--edge);
   }
-  .mast { display: flex; align-items: center; gap: 12px; }
-  .logo {
-    width: 49px; height: 49px; display: grid; place-items: center;
-    background: #69335f; border-radius: 18px;
-  }
-  .logo img { height: 43px; width: 43px; object-fit: contain; }
-  h1 { font-size: clamp(26px, 5vw, 39px); letter-spacing: -.05em; margin: 0; line-height: 1; }
-  .tag { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; color: #865569; }
-  .badge {
-    font-size: 12px; background: #fff9f2; border: 1px solid #ecd1d7;
-    padding: 7px 10px; border-radius: 999px; font-weight: 800; white-space: nowrap;
-  }
+  .brand { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.05em; }
+  .mark { display: grid; grid-template-columns: repeat(2, 7px); grid-template-rows: repeat(2, 7px); gap: 2px; transform: rotate(-9deg); }
+  .mark i { border-radius: 1px; background: #efc673; }
+  .mark i:nth-child(2) { background: #c6b0e9; }
+  .mark i:nth-child(3) { background: #92d9c0; }
+  .mark i:nth-child(4) { background: #ef9a85; }
+  .barright { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 9px; font-weight: 730; letter-spacing: .15em; text-transform: uppercase; }
+  .badge { border: 1px solid var(--edge); border-radius: 5px; padding: 6px 9px; color: #d4d1c6; font-size: 11px; letter-spacing: .04em; white-space: nowrap; }
 
+  /* ---- layout ---- */
   main {
-    max-width: 1020px; margin: auto; padding: 0 26px 28px;
-    display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(285px, .73fr);
-    gap: 22px; align-items: start;
+    width: min(1040px, 100% - 72px); margin: 20px auto 24px;
+    display: grid; grid-template-columns: minmax(0, 630px) minmax(235px, 303px);
+    justify-content: center; gap: 48px; align-items: start;
   }
-  .panel {
-    border: 1px solid #f0dcd4; background: #fffaf6;
-    box-shadow: 0 14px 36px #5f284014; border-radius: 24px; padding: 18px;
-  }
-  .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 10px; gap: 8px; }
-  .head strong { font-size: 25px; display: block; line-height: 1.25; }
-  .topstats { display: grid; justify-items: end; gap: 8px; flex: none; }
-  .hearts { display: flex; gap: 7px; align-items: center; }
-  .hearts svg { display: block; width: clamp(22px, 5vw, 32px); height: auto; color: #e50808; }
-  .hearts svg.spent { color: #09070a; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .cell .wrong-badge { position:absolute; top:3%; right:3%; width:clamp(14px, 40%, 30px); height:auto; z-index:3; pointer-events:none; }
-  .cell.wrong::after { content: ""; position: absolute; inset: 2px; border: 3px solid #d10a0a; border-radius: 4px; background: #ff00001f; animation: wrongflash .7s ease-out forwards; pointer-events: none; }
-  @keyframes wrongflash { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .cell.wrong::after { animation: none; } }
-  .cell.given { box-shadow: inset 0 0 0 3px #ffffffb8; }
-  .pill { font-size: 14px; background: #f6e9f0; border-radius: 18px; padding: 6px 9px; font-weight: 750; white-space: nowrap; }
-  .howto {
-    background: #f9eee9; border: 1px solid #f1dfda; border-radius: 14px;
-    padding: 10px 14px 10px; margin: 0 0 12px;
-  }
-  .howto h2 { font-size: 15px; margin: 0 0 4px; letter-spacing: -.01em; }
-  .howto ol { margin: 0; padding-left: 1.3em; font-size: 15px; line-height: 1.45; font-weight: 600; }
-  .legend.tip { margin-top: 2px; font-weight: 600; }
-  .legend {
-    margin-top: 8px; font-size: 13px; font-weight: 700; color: #6b4060; text-align: center;
-  }
+  .play { width: min(100%, 552px); justify-self: center; min-width: 0; }
+
+  /* ---- level title + status ---- */
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin-bottom: 12px; }
+  .head .eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #c3d68c; margin: 0 6px 1px 0; vertical-align: middle; }
+  .lv { margin: 1px 0 0; font-size: clamp(33px, 5.3vw, 48px); font-weight: 720; line-height: 1.02; letter-spacing: -.06em; }
+  .lv b { font-weight: 720; color: var(--gold); }
+  .topstats { display: flex; gap: 12px; align-items: center; text-align: right; flex: none; }
+  .topstats > div + div { padding-left: 12px; border-left: 1px solid #42453e; }
+  .topstats small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+  .hearts { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+  .hearts svg { display: block; width: 19px; height: auto; color: #e50808; }
+  .hearts svg.spent { color: #4c4e46; }
+  #count { font-size: 17px; font-weight: 700; }
+  #count span { color: var(--muted); font-weight: 520; }
 
   /* ---- board ---- */
-  .frame {
-    border-radius: 17px; padding: 6px; background: #fff;
-    border: 1px solid #e9d6cb; box-shadow: 0 4px 13px #4c23451a;
-  }
-  .frame.zoom { overflow: auto; max-height: 64svh; overscroll-behavior: contain; }
+  .frame { width: 100%; }
   .grid {
     touch-action: pinch-zoom;     /* one-finger swipes paint X here; pinch zoom still works, no double-tap zoom */
     user-select: none; -webkit-user-select: none;
     display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-    border: 3px solid var(--wall); border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--wall); border-radius: 10px; overflow: hidden;
     background: #ffffffb0;          /* any sub-pixel gap reads as a light divider, never a dark line */
+    box-shadow: 0 0 0 5px #2f322b, 0 18px 45px #07090675;
   }
-  .frame.zoom .grid { width: calc(var(--n) * 46px); }
   .cell {
     display: grid; place-items: center; position: relative;
     aspect-ratio: 1; min-width: 0; padding: 0; margin: 0;
@@ -107,9 +91,6 @@
     font-size: clamp(14px, 4vw, 28px); font-weight: 900; color: #fff;
     touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent;
   }
-  /* Zoomed in, one finger pans the board as before (touch painting is off there). */
-  .frame.zoom .grid, .frame.zoom .cell { touch-action: manipulation; }
-  /* thick dark line wherever two different regions meet (shape, not only color) */
   .cell.lastc { border-right: 0; }
   .cell.lastr { border-bottom: 0; }
   .cell img {
@@ -131,158 +112,218 @@
     background: repeating-linear-gradient(45deg, #a7194655 0 4px, transparent 4px 9px);
   }
   .cell.hot::after { border-style: dashed; border-color: #482775; box-shadow: 0 0 0 1px white; }
+  .cell .wrong-badge { position:absolute; top:3%; right:3%; width:clamp(14px, 40%, 30px); height:auto; z-index:3; pointer-events:none; }
+  .cell.wrong::after { content: ""; position: absolute; inset: 2px; border: 3px solid #d10a0a; border-radius: 4px; background: #ff00001f; animation: wrongflash .7s ease-out forwards; pointer-events: none; }
+  @keyframes wrongflash { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cell.wrong::after { animation: none; } }
+  .cell.given { box-shadow: inset 0 0 0 3px #ffffffb8; }
 
-  .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
-  .actions button, .form button {
-    border: 1px solid #e6cbd8; border-radius: 12px; background: #fff9f7;
-    font-size: 14px; font-weight: 750; padding: 8px 11px; min-height: 40px;
+  /* ---- control strip ---- */
+  .dock { padding-top: 16px; }
+  .actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .actions button, .form button, .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--panel-edge); border-radius: 7px; background: var(--panel); color: var(--ink);
+    font-size: 13px; font-weight: 650; padding: 8px 12px; min-height: 38px; white-space: nowrap;
   }
-  .actions button[aria-pressed="true"], .form button, #next {
-    background: var(--accent); color: #fff; border-color: var(--accent);
+  .actions button:not(:disabled):hover, .form button:hover, .btn:hover { border-color: #5a5e50; }
+  #undo::before, #hint::before, #clear::before {
+    content: ""; width: 15px; height: 15px; flex: none; background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
   }
-  /* ---- win popup ---- */
+  #undo { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E"); }
+  #hint { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z'/%3E%3C/svg%3E"); }
+  #clear { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E"); }
+  .actions #hint { background: var(--amber); color: #272217; border-color: transparent; }
+  #hint small { padding: 2px 5px; font-size: 10px; font-weight: 700; background: #55431326; border-radius: 3px; }
+  .actions #next, .actions #restart { background: var(--amber); color: #272217; border-color: transparent; }
+  .legend { margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .message { min-height: 38px; margin-top: 10px; font-size: 13px; line-height: 1.4; color: #d5d4ca; }
+
+  /* ---- sidebar ---- */
+  aside {
+    margin-top: 76px; border-left: 1px solid var(--line); padding: 1px 0 0 24px;
+    display: flex; flex-direction: column; gap: 0; min-width: 0;
+  }
+  aside > * + * { border-top: 1px solid var(--edge); margin-top: 16px; padding-top: 14px; }
+  aside h2 { margin: 0; font-size: 16px; font-weight: 720; letter-spacing: -.01em; }
+  .route .big { margin: 4px 0 3px; font-size: 28px; font-weight: 720; letter-spacing: -.045em; }
+  .route .big small { font-size: 13px; color: var(--muted); font-weight: 550; letter-spacing: 0; }
+  .track { height: 4px; background: #343b31; margin: 6px 0 10px; border-radius: 5px; overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--sage); }
+  .jump {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid var(--panel-edge); border-radius: 7px; background: var(--panel);
+    padding: 4px 6px 4px 11px; font-size: 13px; font-weight: 650;
+  }
+  .jump select { border: 0; background: transparent; color: #f1dbaf; font-weight: 700; padding: 6px 4px; max-width: 60%; text-align: right; }
+  .jump select option { background: #1d201c; color: var(--ink); }
+  .guide summary { list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-radius: 4px; }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary::after { content: "⌄"; color: #c3ba9f; font-size: 16px; line-height: 1; transition: transform .15s; }
+  .guide[open] summary::after { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .guide summary::after { transition: none; } }
+  .guide ol { list-style: none; counter-reset: r; display: grid; gap: 7px; margin: 10px 0 0; padding: 0; color: #d5d4ca; font-size: 14px; line-height: 1.4; }
+  .guide li { counter-increment: r; display: flex; gap: 8px; }
+  .guide li::before { content: counter(r, decimal-leading-zero); flex: none; padding-top: 2px; color: #cbb987; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .keys { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .keys kbd { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: #2c2f29; border: 1px solid var(--panel-edge); border-radius: 4px; padding: 0 4px; }
+  .sub { font-size: 12px; color: var(--muted); margin: 6px 0 10px; line-height: 1.45; }
+  .sub strong { color: #d5d4ca; }
+  .sub.tiny { font-size: 11px; margin: 0 0 6px; }
+  .score { border-collapse: collapse; width: 100%; text-align: left; font-size: 12px; table-layout: fixed; }
+  .score th { font: 650 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; vertical-align: bottom; }
+  .score th, .score td { padding: 7px 2px; border-bottom: 1px solid var(--edge); }
+  .score th:last-child, .score td:last-child { text-align: right; width: 34%; }
+  .score td:last-child { font-weight: 700; }
+  .score .rk { width: 2.6em; color: #b3ac96; }
+  .score tr.me td { color: var(--gold); }
+  .score tr.gap td { text-align: center; color: var(--muted); padding: 2px; }
+  .score td.name { overflow-wrap: anywhere; }
+  .form { display: flex; gap: 7px; margin: 12px 0 7px; }
+  .form input { width: 100%; min-width: 0; padding: 8px 9px; border-radius: 7px; border: 1px solid var(--panel-edge); background: #1b1e1a; color: var(--ink); }
+  .form input::placeholder { color: #7f7e76; }
+  .wide {
+    width: 100%; margin: 4px 0 10px; border: 1px solid transparent; border-radius: 7px;
+    background: var(--amber); color: #272217; font-weight: 700; padding: 10px; font-size: 14px;
+  }
+  .linkish { border: 0; background: none; padding: 0; color: #e6d3a8; text-decoration: underline; font-size: 12px; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #d5d4ca; }
+  label.check input { accent-color: var(--sage); width: 16px; height: 16px; }
+  .error { padding: 30px; text-align: center; }
+  .foot { text-align: center; font-size: 12px; padding: 0 0 26px; color: var(--muted); }
+  .foot a { color: #d5d4ca; }
+
+  /* ---- win popup (themed; artwork and behavior unchanged) ---- */
   .win {
     width: min(360px, calc(100vw - 32px)); max-height: calc(100svh - 32px); overflow: auto;
-    border: 1px solid #efd9c6; border-radius: 26px; padding: 22px 22px 20px;
-    background: #fff8ec; color: #432c3d; text-align: center;
-    box-shadow: 0 24px 60px #3b234059, 0 2px 0 #fff inset;
+    border: 1px solid #3f4239; border-radius: 18px; padding: 22px 22px 20px;
+    background: #1f221e; color: var(--ink); text-align: center;
+    box-shadow: 0 24px 60px #000000a6, 0 0 0 5px #2a2d27;
   }
-  .win::backdrop { background: #3b2340a6; backdrop-filter: blur(2px); }
+  .win::backdrop { background: #0b0c0bb3; backdrop-filter: blur(2px); }
   .win[open] { animation: winpop .22s cubic-bezier(.2, .9, .3, 1.2); }
   .win[open]::backdrop { animation: winfade .2s ease-out; }
   @keyframes winpop { from { opacity: 0; transform: translateY(10px) scale(.96); } }
   @keyframes winfade { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .win[open], .win[open]::backdrop { animation: none; } }
   .win img { display: block; width: min(240px, 100%); height: auto; margin: 0 auto 10px; image-rendering: pixelated; }
-  .win h2 { font-size: 27px; margin: 0; letter-spacing: -.03em; color: #3b2340; }
-  .win p { margin: 6px 0 18px; font-size: 16px; font-weight: 650; color: #79576c; }
+  .win h2 { font-size: 27px; margin: 0; letter-spacing: -.04em; color: var(--ink); }
+  .win p { margin: 6px 0 18px; font-size: 15px; font-weight: 600; color: var(--muted); }
   .win .btns { display: grid; gap: 8px; }
-  .win button { border-radius: 14px; font-weight: 800; min-height: 44px; padding: 8px 14px; }
-  .win .primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); font-size: 18px; min-height: 52px; box-shadow: 0 4px 0 #3b2340; }
-  .win .secondary { background: transparent; border: 1px solid #e6cbd8; font-size: 15px; color: #65375d; }
-  .message { min-height: 38px; margin-top: 9px; font-size: 14px; line-height: 1.35; color: #65375d; }
-  .keys { font-size: 12px; color: #866377; margin-top: 4px; line-height: 1.6; }
-  .keys kbd { font: inherit; font-weight: 800; background: #f6e9f0; border-radius: 5px; padding: 0 4px; }
+  .win button { border-radius: 9px; font-weight: 750; min-height: 44px; padding: 8px 14px; }
+  .win .primary { background: var(--amber); color: #272217; border: 1px solid transparent; font-size: 17px; min-height: 50px; }
+  .win .secondary { background: transparent; border: 1px solid var(--panel-edge); font-size: 14px; color: var(--ink); }
 
-  /* ---- side panel ---- */
-  .side h2 { font-size: 21px; margin: 4px 0 8px; letter-spacing: -.03em; }
-  .side .sub { font-size: 14px; color: #79576c; margin: 3px 0 12px; }
-  .score { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
-  .score th { font-size: 12px; color: #794b69; }
-  .score th, .score td { padding: 9px 3px; border-bottom: 1px solid #eddae2; }
-  .score th:last-child, .score td:last-child { text-align: right; }
-  .form { display: flex; gap: 7px; margin: 14px 0 7px; }
-  .form input { width: 100%; min-width: 0; padding: 8px 9px; border-radius: 11px; border: 1px solid #ddc0d0; background: #fff; }
-  select { max-width: 100%; border: 1px solid #e3cbd9; border-radius: 10px; background: #fff9f6; padding: 7px 9px; }
-  .aside-line { border-top: 1px solid #efdae3; padding-top: 14px; margin-top: 15px; }
-  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
-  .error { padding: 30px; text-align: center; }
-  .score .rk { width: 2.2em; color: #94708a; }
-  .score tr.me td { font-weight: 800; background: #f6e9f0; }
-  .score tr.gap td { text-align: center; color: #a58399; padding: 2px; }
-  .score td.name { overflow-wrap: anywhere; }
-  .wide {
-    width: 100%; margin: 4px 0 10px; border: 1px solid var(--accent); border-radius: 12px;
-    background: var(--accent); color: #fff; font-weight: 750; padding: 10px; font-size: 15px;
-  }
-  .linkish { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: 13px; }
-  .sub.tiny { font-size: 12px; margin: 0 0 6px; }
-  .foot { text-align: center; font-size: 13px; padding: 0 0 26px; color: #866377; }
-  .foot a { color: #673360; }
-
-  @media (max-width: 700px) {
-    header { padding: 14px 12px 10px; }
-    main { display: block; padding: 0 8px 25px; }
-    .panel { padding: 10px; border-radius: 17px; }
-    .side { margin-top: 12px; }
-    .cell { font-size: clamp(12px, 4vw, 24px); }
-    .actions button { font-size: 13px; padding: 7px 9px; }
-    .howto ol { font-size: 14px; }
-    .badge { font-size: 10px; }
+  /* ---- narrow screens: board fits the screen, then controls, rules, progress, leaderboard ---- */
+  @media (max-width: 730px) {
+    .bar, main { width: calc(100% - 28px); }
+    .bar { height: 51px; }
+    .barright > span:first-child { display: none; }
+    main { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 15px; }
+    .play { width: 100%; }
+    .head { margin-bottom: 11px; }
+    .topstats { gap: 7px; }
+    .topstats > div + div { padding-left: 7px; }
+    .hearts svg { width: 17px; }
+    .actions { justify-content: center; }
+    .actions button { padding: 8px 10px; }
+    .legend { text-align: center; }
+    .message { text-align: center; min-height: 0; margin-bottom: 6px; }
+    .message:empty { display: none; }
+    aside { margin: 0; padding: 0; border-left: 0; }
+    aside > * { border-top: 1px solid var(--edge); margin-top: 0 !important; padding: 12px 0 !important; }
+    .guide { order: -1; }
     .keys { display: none; }
+  }
+  @media (max-width: 360px) {
+    .lv { font-size: 30px; }
+    .topstats small { font-size: 8px; letter-spacing: .04em; }
+    .actions button { font-size: 12px; padding: 7px 8px; gap: 4px; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="mast">
-    <div class="logo"><img src="assets/bouche-face.webp" alt=""></div>
-    <div><div class="tag">The color-region puzzle</div><h1>BoucheDoku</h1></div>
-  </div>
-  <div class="badge" id="badge">600 LEVELS</div>
+<header class="bar">
+  <h1 class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BoucheDoku</h1>
+  <div class="barright"><span>The color-region puzzle</span><span class="badge" id="badge">600 LEVELS</span></div>
 </header>
 
 <main id="app">
-  <section class="panel" aria-label="Play the puzzle">
+  <section class="play" aria-label="Play the puzzle">
     <div class="head">
-      <div><span class="tag" id="theme"></span><strong id="lv">Loading…</strong></div>
+      <div><p class="eyebrow" id="theme"></p><h2 class="lv" id="lv">Loading…</h2></div>
       <div class="topstats">
-        <div class="hearts" id="hearts" aria-hidden="true"><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg></div>
-        <div class="pill" id="count"></div>
+        <div><div class="hearts" id="hearts" aria-hidden="true"><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg><svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0H4V1H5V0H8V1H9V4H8V5H7V6H6V7H5V8H4V7H3V6H2V5H1V4H0V1H1Z" fill="#09070a"/><path d="M1 1H4V2H5V1H8V4H7V5H6V6H5V7H4V6H3V5H2V4H1Z" fill="currentColor"/></svg></div><small id="livestxt" aria-hidden="true"></small></div>
+        <div><strong id="count"></strong><small>Faces placed</small></div>
       </div>
       <p class="sr" id="lives" aria-live="polite"></p>
     </div>
-    <section class="howto" id="rules" aria-label="How to play">
-      <h2>How to play</h2>
-      <ol>
+    <div class="frame" id="frame">
+      <div class="grid" id="grid" role="group" aria-label="Puzzle board" aria-describedby="rules"></div>
+    </div>
+    <div class="dock">
+      <div class="actions">
+        <button type="button" id="undo">Undo</button>
+        <button type="button" id="hint">Hint</button>
+        <button type="button" id="clear">Clear board</button>
+        <button type="button" id="restart" hidden>Restart level</button>
+        <button type="button" id="next" hidden>Next level →</button>
+      </div>
+      <div class="legend"><p id="legend">Once: X · Twice: Bouche · Tap a marked tile to clear.</p><p id="dragtip">Drag across empty squares to mark them with X.</p></div>
+    </div>
+    <div class="message" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <aside aria-label="Campaign progress, rules and leaderboard">
+    <section class="route" aria-labelledby="progh">
+      <h2 class="eyebrow" id="progh">Campaign progress</h2>
+      <p class="big"><span id="progn">0</span> <small id="progof">/ 600 cleared</small></p>
+      <div class="track" aria-hidden="true"><i id="progbar"></i></div>
+      <label class="jump" for="levelpick"><span>Jump to level</span><select id="levelpick"></select></label>
+    </section>
+
+    <details class="guide" id="guide" open>
+      <summary><h2>How to play</h2></summary>
+      <ol id="rules" aria-label="How to play">
         <li>Put one Bouche in each colored region.</li>
         <li>Put one in every row and column.</li>
         <li>Keep faces apart, even at the corners.</li>
         <li>A wrong Bouche costs a life. Lose three and restart the level.</li>
       </ol>
-    </section>
-    <div class="frame" id="frame">
-      <div class="grid" id="grid" role="group" aria-label="Puzzle board" aria-describedby="rules"></div>
-    </div>
-    <p class="legend" id="legend">Once: X · Twice: Bouche · Tap a marked tile to clear.</p>
-    <p class="legend tip" id="dragtip">Drag across empty squares to mark them with X.</p>
-    <div class="actions">
-      <button type="button" id="undo">Undo</button>
-      <button type="button" id="hint">Hint (1 left)</button>
-      <button type="button" id="clear">Clear board</button>
-      <button type="button" id="zoom" aria-pressed="false">Zoom in</button>
-      <button type="button" id="restart" hidden>Restart level</button>
-      <button type="button" id="next" hidden>Next level →</button>
-    </div>
-    <div class="message" id="status" role="status" aria-live="polite"></div>
-    <p class="keys">Keys: arrows move, <kbd>X</kbd> mark, <kbd>B</kbd> or <kbd>F</kbd> Bouche, <kbd>Backspace</kbd>/<kbd>Delete</kbd> clear, <kbd>Enter</kbd> same as a tap, <kbd>U</kbd> undo, <kbd>H</kbd> hint.</p>
-  </section>
+      <p class="keys">Keys: arrows move, <kbd>X</kbd> mark, <kbd>B</kbd> or <kbd>F</kbd> Bouche, <kbd>Backspace</kbd>/<kbd>Delete</kbd> clear, <kbd>Enter</kbd> same as a tap, <kbd>U</kbd> undo, <kbd>H</kbd> hint.</p>
+    </details>
 
-  <section class="panel side" aria-label="Campaign progress">
-    <div class="tag">Campaign progress</div>
-    <h2>Leaderboard</h2>
-    <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
-    <div id="account" hidden>
-      <button type="button" class="wide" id="signin">Sign in with Google</button>
-      <div id="signedin" hidden>
-        <p class="sub" id="syncmsg" role="status" aria-live="polite"></p>
+    <section class="leader" aria-labelledby="lbh">
+      <h2 id="lbh">Leaderboard</h2>
+      <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
+      <div id="account" hidden>
+        <button type="button" class="wide" id="signin">Sign in with Google</button>
+        <div id="signedin" hidden>
+          <p class="sub" id="syncmsg" role="status" aria-live="polite"></p>
+        </div>
       </div>
-    </div>
-    <table class="score">
-      <thead><tr><th scope="col" class="rk">#</th><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
-      <tbody id="lbody"></tbody>
-    </table>
-    <form class="form" id="nameform">
-      <input id="name" maxlength="32" placeholder="Display name" aria-label="Display name" autocomplete="off">
-      <button>Save</button>
-    </form>
-    <p class="sub tiny" id="namehint"></p>
-    <p class="sub tiny" id="acctlinks" hidden>
-      <button type="button" class="linkish" id="signout">Sign out</button> ·
-      <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
-    </p>
+      <table class="score">
+        <thead><tr><th scope="col" class="rk">#</th><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
+        <tbody id="lbody"></tbody>
+      </table>
+      <form class="form" id="nameform">
+        <input id="name" maxlength="32" placeholder="Display name" aria-label="Display name" autocomplete="off">
+        <button>Save</button>
+      </form>
+      <p class="sub tiny" id="namehint"></p>
+      <p class="sub tiny" id="acctlinks" hidden>
+        <button type="button" class="linkish" id="signout">Sign out</button> ·
+        <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
+      </p>
+    </section>
 
-    <div class="aside-line">
-      <label for="levelpick"><strong>Jump to unlocked level</strong></label>
-      <p class="sub"><select id="levelpick"></select></p>
-    </div>
-
-    <div class="aside-line">
+    <section class="timer" aria-label="Timer">
       <label class="check"><input type="checkbox" id="showtime"> Show time on this board</label>
       <p class="sub" id="time"></p>
-    </div>
-  </section>
+    </section>
+  </aside>
 </main>
 
 <dialog class="win" id="win" aria-labelledby="winh" aria-describedby="wintext">
@@ -324,7 +365,7 @@ function readJSON(key) {
   try { const v = JSON.parse(localStorage.getItem(key) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
   catch { return {}; }
 }
-let m;            // { name, showTime, zoom, hints:{[boardId]: cell} }
+let m;            // { name, showTime, hints:{[boardId]: cell} }
 const saves = {}; // run id -> { last, level, attempts:{[key]:{tiles,base,done}}, proofs:{[key]:[cells]} }
 let R, s;         // current run and its save
 function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch {} }
@@ -530,7 +571,6 @@ function start() {
   const grid = $("grid");
   grid.replaceChildren();
   grid.style.setProperty("--n", n);
-  $("frame").style.background = b.background || "#fff";
   // Display only: neighbors get clearly different colors. Region data is untouched.
   const displayColors = window.BoucheColors ? BoucheColors.regionPalette(b) : b.colors;
   buttons = g.map((reg, i) => {
@@ -547,7 +587,8 @@ function start() {
   });
   roving();
 
-  $("lv").textContent = "Level " + s.level;
+  const lvn = document.createElement("b"); lvn.textContent = s.level;
+  $("lv").replaceChildren("Level ", lvn);
   $("theme").textContent = b.theme;
   say(done ? "Level " + s.level + " already complete. Use Replay board to play it again; your progress won't drop."
       : out() ? OUT_MSG
@@ -587,7 +628,6 @@ function dragMark(i) {
 function dragDown(e) {
   if (drag || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
   if (done || out() || !buttons.length) return;
-  if (e.pointerType !== "mouse" && m.zoom) return;          // zoomed: a finger pans the board
   const i = cellAt(e.clientX, e.clientY);
   if (i < 0) return;
   drag = { id: e.pointerId, last: i, x: e.clientX, y: e.clientY, changes: [], moved: false };
@@ -766,13 +806,6 @@ async function doHint() {
   paint("Hint: a face belongs on the outlined tile (" + cellName(cell) + ")." + note);
 }
 
-function setZoom(on) {
-  m.zoom = !!on; save();
-  $("frame").classList.toggle("zoom", m.zoom);
-  $("zoom").setAttribute("aria-pressed", m.zoom);
-  $("zoom").textContent = m.zoom ? "Fit board" : "Zoom in";
-}
-
 // ---------- rendering ----------
 const WHY = { row: "same row", column: "same column", region: "same color region", touch: "touching" };
 
@@ -821,13 +854,16 @@ function paint(msg) {
   [...$("hearts").children].forEach((h, k) => h.classList.toggle("spent", k >= lives));
   const lt = lives + " of " + LIVES + " lives left";
   if ($("lives").textContent !== lt) $("lives").textContent = lt;
+  $("livestxt").textContent = lives + (lives === 1 ? " life left" : " lives left");
   $("restart").hidden = !out();
   $("clear").disabled = out();
-  $("hint").textContent = hintUsed(boardId) ? "Hint used" : "Hint (1 left)";
+  if (hintUsed(boardId)) $("hint").textContent = "Hint used";
+  else { const chip = document.createElement("small"); chip.textContent = "1 left"; $("hint").replaceChildren("Hint ", chip); }
   $("hint").disabled = done || out() || hintBusy || hintUsed(boardId);
   $("clear").textContent = done ? "Replay board" : "Clear board";
   $("next").hidden = !done || s.level >= LAST;
-  $("count").textContent = faces.length + " / " + n + " faces";
+  const of = document.createElement("span"); of.textContent = " / " + n;
+  $("count").replaceChildren(String(faces.length), of);
 
   if (!done && bad.size) {
     const kinds = new Set(); bad.forEach(w => w.forEach(x => kinds.add(WHY[x])));
@@ -846,6 +882,10 @@ function score() {
     return o;
   }));
   $("levelpick").value = s.level;
+  // Campaign meter: real progress from this save (or the synced server level).
+  $("progn").textContent = s.last;
+  $("progof").textContent = "/ " + LAST + " cleared";
+  $("progbar").style.width = (100 * s.last / LAST) + "%";
 }
 
 // ---------- win popup ----------
@@ -882,7 +922,6 @@ function wire() {
   $("hint").onclick = doHint;
   $("clear").onclick = doClear;
   $("restart").onclick = doRestart;
-  $("zoom").onclick = () => setZoom(!m.zoom);
   $("next").onclick = nextLevel;
   $("winnext").onclick = () => closeWin(true);
   $("winstay").onclick = () => closeWin(false);
@@ -1008,7 +1047,6 @@ async function boot() {
   m = {
     name: typeof pick("name") === "string" ? pick("name").slice(0, 32) : "",
     showTime: pick("showTime") !== false,
-    zoom: pick("zoom") === true,
     hints: {}
   };
   // Hints only ever come from a recorded use; nothing is guessed.
@@ -1023,7 +1061,9 @@ async function boot() {
   $("name").value = m.name;
   $("showtime").checked = m.showTime;
   wire();
-  setZoom(m.zoom);
+  // In-game zoom is gone: everyone plays the fit-to-screen board. An old
+  // "zoom" preference is dropped from the saved settings on the next save.
+  $("guide").open = !matchMedia("(max-width: 730px)").matches;   // rules start folded on phones
   start();
   setInterval(tickTime, 500);
   tickTime();
