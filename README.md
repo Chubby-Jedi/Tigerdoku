@@ -17,6 +17,7 @@ Place exactly one face in every row, every column and every color region. Faces 
 - **Region colors** are picked at display time by `assets/region-palette.js`: twelve distinct swatches, with the most different ones given to regions that touch. The same layout always gets the same colors. The board files keep their original colors, which are used only if the helper fails to load.
 - **One hint per board.** It outlines one correct tile. Undo, Clear board, reload or replay don't give it back, and a hint recorded on a board earlier still counts; signed in, the account remembers it across devices.
 - **Game Table layout:** charcoal page, board fit to the screen (no in-game zoom; browser pinch zoom still works), Undo / Hint / Clear board under the board, and campaign progress, the leaderboard and a folded How to play (below the leaderboard) in one sidebar, in that order on phones too.
+- **Welcome screen:** the site opens on "Welcome to BoucheDoku" with the full leaderboard (real top three highlighted, then the full list) and a campaign card. Anyone can read the standings; playing needs Google sign-in ("Sign in to play", then "Start campaign" or "Continue campaign"). The game lives at `#play`, and "← Welcome" in the header pauses the timer and returns to the lobby without losing marks.
 - Progress and the in-progress board are saved in your browser.
 
 ## Files

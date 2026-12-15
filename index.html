@@ -215,11 +215,81 @@
   .win .primary { background: var(--amber); color: #272217; border: 1px solid transparent; font-size: 17px; min-height: 50px; }
   .win .secondary { background: transparent; border: 1px solid var(--panel-edge); font-size: 14px; color: var(--ink); }
 
+  /* ---- views: the welcome lobby and the game share one page ---- */
+  body[data-view="welcome"] #app, body[data-view="welcome"] #tolobby { display: none !important; }
+  body[data-view="game"] #welcome, body[data-view="game"] .mobilecta { display: none !important; }
+  .lobbybtn {
+    border: 1px solid var(--panel-edge); border-radius: 7px; background: var(--panel); color: var(--ink);
+    font-size: 12px; font-weight: 650; padding: 7px 10px; letter-spacing: 0; text-transform: none; white-space: nowrap;
+  }
+  .lobbybtn:hover { border-color: #5a5e50; }
+
+  /* ---- welcome lobby ---- */
+  main.lobby { display: block; width: min(1100px, 100% - 72px); margin: 0 auto; padding-bottom: 8px; }
+  .intro { margin: 34px 0 22px; }
+  .intro .eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #d6e59e; margin: 0 6px 1px 0; vertical-align: middle; }
+  .intro h1 { font-size: clamp(32px, 5.85vw, 60px); font-weight: 750; line-height: 1.03; letter-spacing: -.065em; margin: 7px 0 8px; }
+  .intro h1 em { color: #f3d698; font-style: normal; }
+  .lede { color: var(--muted); font-size: 14px; }
+  .lobbymsg:not(:empty) { margin: -8px 0 16px; padding: 10px 12px; border: 1px solid #6b5a36; border-radius: 9px; background: #2a2619; color: #f1dbaf; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 20px; align-items: stretch; }
+  .wl, .camp { border: 1px solid #414239; border-radius: 17px; background: #1d201b; min-width: 0; }
+  .wl { padding: 17px 18px 12px; display: flex; flex-direction: column; }
+  .wl-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .wl h2, .camp h2 { font-size: 27px; font-weight: 750; letter-spacing: -.045em; line-height: 1.06; margin: 3px 0 0; }
+  .tagbox { color: var(--muted); font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .11em; border: 1px solid #414239; border-radius: 5px; padding: 6px 7px; white-space: nowrap; text-transform: uppercase; }
+  .tagbox:empty { display: none; }
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 14px 0 10px; padding: 0; list-style: none; }
+  .podium:empty { display: none; }
+  .spot { min-width: 0; background: #282a22; border: 1px solid #494a3e; border-radius: 9px; display: flex; align-items: center; gap: 8px; padding: 8px 7px; }
+  .spot.r1 { background: linear-gradient(120deg, #3e3322, #282a22); border-color: #8b724a; }
+  .spot.me { box-shadow: inset 0 0 0 1px var(--gold); }
+  .place { flex: none; font: 800 10px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--chip); padding: 5px; border-radius: 5px; background: #161b18; }
+  .spot > div { min-width: 0; }
+  .spot b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spot small { display: block; color: #c5c4ad; font-size: 10px; }
+  .wl-scroll { max-height: 300px; overflow: auto; border-top: 1px solid #414239; scrollbar-color: #545c46 #20241d; flex: 1 1 auto; }
+  .wl-scroll:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .wtable { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+  .wtable th, .wtable td { padding: 7px 4px; border-bottom: 1px solid #33372e; }
+  .wtable th { font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); position: sticky; top: 0; background: #1d201b; z-index: 1; }
+  .wtable td:first-child { color: #bdc1a5; width: 52px; }
+  .wtable th:last-child, .wtable td:last-child { text-align: right; }
+  .wtable td:last-child { font-weight: 760; color: #f1ddb0; }
+  .wtable td.name { overflow-wrap: anywhere; }
+  .wtable td.name i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 2px; background: var(--chip); vertical-align: 1px; }
+  .wtable tr.me td { color: var(--gold); }
+  .wtable td.state { color: var(--muted); text-align: left !important; font-weight: 500 !important; padding: 14px 4px; }
+  .wtable tr.gap td { text-align: center; color: var(--muted); padding: 2px; }
+  .footnote { color: var(--muted); font-size: 11px; margin: 9px 0 0; }
+  .retry { margin-left: 8px; }
+  .camp { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: linear-gradient(148deg, #27271c, #1b201a 72%); }
+  .mosaic { min-height: 253px; display: grid; place-items: center; position: relative; isolation: isolate; background: radial-gradient(circle at 50% 53%, #76613c63 0, transparent 56%); }
+  .mosaic::before, .mosaic::after { content: ""; position: absolute; inset: 14% 19%; border: 1px solid #a889484a; border-radius: 50%; transform: rotate(-15deg) scale(.92, 1.17); z-index: -1; }
+  .mosaic::after { border-style: dashed; transform: rotate(16deg) scale(1.14, 1.02); opacity: .7; }
+  .tiles { display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); gap: 1px; background: #f8e8c5; width: clamp(125px, 37%, 160px); aspect-ratio: 1; transform: rotate(-12deg) skew(3deg, -2deg); border: 3px solid #655a3a; border-radius: 9px; box-shadow: 0 6px 0 #5c4b30, 0 9px 0 #322b1a, 0 14px 24px #080b05bc; overflow: hidden; }
+  .tiles i { background: var(--fill); display: grid; place-items: center; font: 900 24px system-ui; color: #59364b; font-style: normal; }
+  .star { color: #f2cc87; position: absolute; font-style: normal; text-shadow: 0 0 13px #f0cb7d8f; }
+  .star.a { top: 19%; right: 20%; font-size: 24px; } .star.b { bottom: 18%; left: 19%; font-size: 22px; } .star.c { right: 18%; bottom: 24%; font-size: 14px; }
+  .camp-text { padding: 15px 19px 18px; border-top: 1px solid #414239; }
+  .camp-text p { color: var(--muted); margin: 7px 0 12px; }
+  .cta {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border: 1px solid #fce4b2; background: var(--amber); color: #21180d; border-radius: 8px; text-align: left;
+    padding: 11px 13px; font-size: 15px; font-weight: 800; min-height: 46px;
+  }
+  .cta:hover:not(:disabled) { filter: brightness(1.05); }
+  .cta:disabled { opacity: .7; border-color: transparent; }
+  .cta svg { flex: none; }
+  .camp-text .authnote { font-size: 11px; margin: 8px 0 0; }
+  .mobilecta { display: none; }
+
   /* ---- narrow screens: board fits the screen, then controls, progress, leaderboard, rules ---- */
   @media (max-width: 730px) {
     .bar, main { width: calc(100% - 28px); }
     .bar { height: 51px; }
     .barright > span:first-child { display: none; }
+    body[data-view="game"] .badge { display: none; }
     main { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 15px; }
     .play { width: 100%; }
     .head { margin-bottom: 11px; }
@@ -234,6 +304,37 @@
     aside { margin: 0; padding: 0; border-left: 0; }
     aside > * { border-top: 1px solid var(--edge); margin-top: 0 !important; padding: 12px 0 !important; }
     .keys { display: none; }
+    /* lobby: leaderboard first, campaign card, one CTA pinned to the bottom */
+    main.lobby { width: calc(100% - 24px); margin: 0 auto; }
+    .intro { margin: 20px 0 14px; }
+    .intro h1 { font-size: 35px; margin: 6px 0; }
+    .lede { font-size: 13px; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+    .wl { padding: 12px 10px 8px; }
+    .wl h2, .camp h2 { font-size: 23px; }
+    .podium { gap: 4px; margin: 10px 0 8px; }
+    .spot { gap: 5px; padding: 6px 5px; }
+    .place { padding: 4px; font-size: 9px; }
+    .spot b { font-size: 11px; }
+    .spot small { font-size: 9px; }
+    .wl-scroll { max-height: 220px; }
+    .camp { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
+    .mosaic { min-height: 0; }
+    .mosaic::before, .mosaic::after, .mosaic .star { display: none; }
+    .mosaic .tiles { width: 58px; border-width: 2px; border-radius: 5px; }
+    .mosaic .tiles i { font-size: 10px; }
+    .camp-text { padding: 12px 11px 11px 4px; border: 0; }
+    .camp-text p { font-size: 12px; margin-bottom: 4px; }
+    .camp-text .authnote { font-size: 11px; margin-top: 4px; }
+    .camp-text .cta { display: none; }
+    body[data-view="welcome"] .mobilecta {
+      display: block; position: fixed; inset: auto 0 0; z-index: 10;
+      background: #151913f5; border-top: 1px solid #414239;
+      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+    }
+    /* keep the last row and anything focused clear of the pinned button */
+    body[data-view="welcome"] { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    html:has(body[data-view="welcome"]) { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   }
   @media (max-width: 360px) {
     .lv { font-size: 30px; }
@@ -242,14 +343,53 @@
   }
 </style>
 </head>
-<body>
+<body data-view="welcome">
 
 <header class="bar">
-  <h1 class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BoucheDoku</h1>
-  <div class="barright"><span>The color-region puzzle</span><span class="badge" id="badge">600 LEVELS</span></div>
+  <p class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BoucheDoku</p>
+  <div class="barright"><span>The color-region puzzle</span><button type="button" class="lobbybtn" id="tolobby" aria-label="Back to Welcome and the leaderboard">← Welcome</button><span class="badge" id="badge">600 LEVELS</span></div>
 </header>
 
+<main id="welcome" class="lobby" aria-labelledby="welh">
+  <div class="intro">
+    <p class="eyebrow">The color-region puzzle</p>
+    <h1 id="welh">Welcome to <em>BoucheDoku</em></h1>
+    <p class="lede">Climb the leaderboard one puzzle at a time.</p>
+  </div>
+  <p class="lobbymsg" id="lobbymsg" role="status" aria-live="polite"></p>
+  <div class="layout">
+    <section class="wl" aria-labelledby="wlh">
+      <div class="wl-head">
+        <div><p class="eyebrow">Campaign standings</p><h2 id="wlh">Leaderboard</h2></div>
+        <span class="tagbox" id="wlcount"></span>
+      </div>
+      <ol class="podium" id="podium" aria-label="Top three players"></ol>
+      <div class="wl-scroll" id="wlscroll" tabindex="0" role="region" aria-label="Full leaderboard">
+        <table class="wtable">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Last completed level</th></tr></thead>
+          <tbody id="wlbody"></tbody>
+        </table>
+      </div>
+      <p class="footnote" id="wlnote">Ranked by last completed level · Not a daily reset</p>
+    </section>
+    <section class="camp" aria-labelledby="camph">
+      <div class="mosaic" aria-hidden="true">
+        <div class="tiles"><i style="--fill:#eed090"></i><i style="--fill:#eed090"></i><i style="--fill:#e09a83"></i><i style="--fill:#e09a83"></i><i style="--fill:#8abcab"></i><i style="--fill:#eed090"></i><i style="--fill:#ae9acc">×</i><i style="--fill:#ae9acc"></i><i style="--fill:#e09a83"></i><i style="--fill:#8abcab"></i><i style="--fill:#afe0cb"></i><i style="--fill:#ae9acc"></i><i style="--fill:#ae9acc"></i><i style="--fill:#ead8a0">×</i><i style="--fill:#8abcab"></i><i style="--fill:#afe0cb"></i><i style="--fill:#afe0cb"></i><i style="--fill:#ead8a0">×</i><i style="--fill:#ead8a0"></i><i style="--fill:#8abcab"></i><i style="--fill:#afe0cb"></i><i style="--fill:#afe0cb"></i><i style="--fill:#ae9acc"></i><i style="--fill:#ead8a0"></i><i style="--fill:#ead8a0"></i></div>
+        <i class="star a">✦</i><i class="star b">✧</i><i class="star c">✦</i>
+      </div>
+      <div class="camp-text">
+        <p class="eyebrow" id="campn">600 puzzles</p>
+        <h2 id="camph">Campaign</h2>
+        <p id="camptext">Start the climb or pick up right where you left off.</p>
+        <button type="button" class="cta" id="cta" aria-describedby="authnote" disabled><span class="ctatext">Checking sign-in…</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+        <p class="authnote" id="authnote"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
 <main id="app">
+  <h1 class="sr">BoucheDoku</h1>
   <section class="play" aria-label="Play the puzzle">
     <div class="head">
       <div><p class="eyebrow" id="theme"></p><h2 class="lv" id="lv">Loading…</h2></div>
@@ -335,6 +475,7 @@
   </div>
 </dialog>
 <footer class="foot"><a href="privacy.html">Privacy</a></footer>
+<div class="mobilecta" id="mobilecta"><button type="button" class="cta" id="cta2" aria-describedby="authnote" disabled><span class="ctatext">Checking sign-in…</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></div>
 
 <script src="leaderboard-config.js?v=2"></script>
 <script src="assets/region-palette.js?v=1"></script>
@@ -518,7 +659,7 @@ function checkOrder(o, c) {
 // ---------- timer (optional, local, never ranked) ----------
 function elapsed() { return base + (running ? Math.floor((Date.now() - started) / 1000) : 0); }
 function pauseClock() { base = elapsed(); running = false; }
-function resumeClock() { if (!done && !out()) { started = Date.now(); running = true; } }
+function resumeClock() { if (!done && !out() && view === "game") { started = Date.now(); running = true; } }
 function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
 function store() {
@@ -966,6 +1107,7 @@ function wire() {
   window.addEventListener("blur", () => { ttap = null; finishDrag(); });
 
   document.addEventListener("keydown", e => {
+    if (view !== "game") return;                 // game keys only while the board is open
     if ($("win").open) return;                   // the popup handles its own keys
     if (drag) finishDrag();
     const t = e.target;
@@ -1040,11 +1182,13 @@ async function boot() {
     err = checkStarters(st);
     if (err) throw Error(err);
   } catch (e) {
+    document.body.dataset.view = "game";
     $("app").innerHTML = '<section class="panel error"><h2>Couldn\'t load the puzzles.</h2><p class="sub">Open this page from a web server (not as a local file) and refresh.</p></section>';
     console.error(e);
     return;
   }
   $("badge").textContent = LAST + " LEVELS";
+  $("campn").textContent = LAST + " puzzles";
 
   const legacy = readJSON(CATALOG), meta = readJSON(META_KEY);
   for (const run of Object.values(RUNS)) saves[run.id] = loadRun(run, readJSON(run.key));
@@ -1069,10 +1213,133 @@ async function boot() {
   wire();
   // In-game zoom is gone: everyone plays the fit-to-screen board. An old
   // "zoom" preference is dropped from the saved settings on the next save.
-  start();
+  start();                          // the board is ready behind the lobby; its clock waits
   setInterval(tickTime, 500);
   tickTime();
+  wireLobby();
+  renderLobby();
+  // A reload on #play resumes the game, once we know the player may play.
+  if (location.hash === "#play" && !ONLINE) enterGame({ push: false });
+  else if (location.hash === "#play") pendingPlay = true;
   initOnline();
+}
+
+// ---------- welcome lobby ----------
+// The lobby is the front door: public standings for everyone, and the campaign
+// behind Google sign-in. The game's state lives on behind it, untouched.
+let view = "welcome", pendingPlay = false, lobbyNote = "";
+const CHIPS = ["#dfbbf6", "#a1d8bc", "#eabb79", "#9fbfef", "#eea498", "#c1d390", "#d7a6ae", "#acd4e4"];
+
+function canPlay() { return !ONLINE || !!online.user; }
+function lobbyMsg(t) { lobbyNote = t || ""; $("lobbymsg").textContent = lobbyNote; }
+
+function enterGame({ push = true } = {}) {
+  if (!canPlay() || !tiles) return;
+  lobbyMsg("");
+  view = "game"; document.body.dataset.view = "game";
+  if (push && location.hash !== "#play") history.pushState({ v: "game" }, "", "#play");
+  resumeClock(); tickTime(); paint();
+  scrollTo(0, 0);
+  (buttons[cur] || buttons[0]).focus({ preventScroll: true });
+}
+
+// Back to the lobby: commit any pending tap or drag, pause the clock, save.
+function leaveGame({ msg = "", history: hist = true } = {}) {
+  if (view !== "welcome") {
+    finishDrag(); flushTap();
+    if ($("win").open) $("win").close();
+    pauseClock(); store();
+  }
+  view = "welcome"; document.body.dataset.view = "welcome";
+  if (hist && location.hash === "#play") {
+    if (history.state && history.state.v === "game") history.back();
+    else history.replaceState(null, "", location.pathname + location.search);
+  }
+  if (msg) lobbyMsg(msg);
+  renderLobby();
+  if (online.sb) refreshBoard();
+  scrollTo(0, 0);
+  $("welh").setAttribute("tabindex", "-1"); $("welh").focus({ preventScroll: true });
+}
+
+function wireLobby() {
+  for (const id of ["cta", "cta2"]) $(id).onclick = onCta;
+  $("tolobby").onclick = () => leaveGame();
+  window.addEventListener("popstate", () => {
+    if (location.hash === "#play") { if (canPlay()) enterGame({ push: false }); else history.replaceState(null, "", location.pathname); }
+    else if (view === "game") leaveGame({ history: false });
+  });
+}
+
+function onCta() {
+  if (ONLINE && !online.sb && online.ready) { location.reload(); return; }   // sign-in couldn't load: try again
+  if (!canPlay()) { signIn(); return; }
+  enterGame();
+}
+
+// Has this player started? Solved levels here or on the server, or a board in progress.
+function hasProgress() {
+  const server = online.me && online.me.runs[R.id] ? online.me.runs[R.id].level : 0;
+  if (s.last > 0 || server > 0) return true;
+  return Object.values(s.attempts).some(a => a && ((Array.isArray(a.tiles) && a.tiles.some((v, i) => v !== EMPTY && !(a.givens || []).includes(i))) || (Number.isInteger(a.lives) && a.lives < LIVES)));
+}
+
+function renderLobby() {
+  // One CTA, shown once per viewport (in the card on wide screens, pinned on phones).
+  let label, disabled = false, note;
+  if (!ONLINE) { label = hasProgress() ? "Continue campaign" : "Start campaign"; note = "Local preview: progress is saved in this browser only."; }
+  else if (!online.ready) { label = "Checking sign-in…"; disabled = true; note = "Google sign-in required to play. Only your nickname and level appear on the leaderboard."; }
+  else if (!online.sb) { label = "Try again"; note = "Sign-in couldn't load. Check your connection and try again."; }
+  else if (!online.user) { label = "Sign in to play"; note = "Google sign-in required to play. Only your nickname and level appear on the leaderboard."; }
+  else {
+    const cont = hasProgress();
+    label = cont ? "Continue campaign" : "Start campaign";
+    note = cont ? "Signed in. Pick up at Level " + s.level + "." : "Signed in. Level 1 is ready.";
+  }
+  for (const id of ["cta", "cta2"]) { $(id).querySelector(".ctatext").textContent = label; $(id).disabled = disabled; }
+  $("authnote").textContent = note;
+  renderWelcomeBoard();
+}
+
+function renderWelcomeBoard() {
+  const body = $("wlbody"), pod = $("podium");
+  body.replaceChildren(); pod.replaceChildren();
+  const state = text => { const tr = document.createElement("tr"); const td = cell(tr, text, "state"); td.colSpan = 3; body.append(tr); };
+  if (!ONLINE) {
+    $("wlcount").textContent = "";
+    state("Local preview: the shared leaderboard isn't connected here.");
+    return;
+  }
+  if (online.err && !online.rows) { $("wlcount").textContent = ""; state(online.err + " The standings will appear when it's back."); return; }
+  if (!online.rows) { $("wlcount").textContent = ""; state("Loading standings…"); return; }
+  const rows = online.rows;
+  const capped = rows.length >= BOARD_LIMIT;
+  $("wlcount").textContent = rows.length ? (capped ? "Top " + rows.length : rows.length + (rows.length === 1 ? " player" : " players")) : "";
+  if (!rows.length) { state("No one's on the board yet. Clear Level 1 to be first."); return; }
+  rows.slice(0, 3).forEach((r, k) => {
+    const li = document.createElement("li");
+    li.className = "spot r" + (k + 1) + (r.me ? " me" : ""); li.style.setProperty("--chip", CHIPS[k]);
+    const pl = document.createElement("span"); pl.className = "place"; pl.textContent = String(r.rank).padStart(2, "0");
+    const d = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small");
+    b.textContent = r.name + (r.me ? " (you)" : ""); sm.textContent = "Level " + r.level;   // text only
+    d.append(b, sm); li.append(pl, d); pod.append(li);
+  });
+  rows.forEach((r, k) => {
+    const tr = document.createElement("tr"); if (r.me) tr.className = "me";
+    cell(tr, String(r.rank));
+    const td = cell(tr, "", "name"); const i = document.createElement("i"); i.style.setProperty("--chip", CHIPS[k % CHIPS.length]); i.setAttribute("aria-hidden", "true");
+    td.append(i, document.createTextNode(r.name + (r.me ? " (you)" : "")));
+    cell(tr, String(r.level));
+    body.append(tr);
+  });
+  const mine = online.user && online.me && online.me.runs[R.id];
+  if (mine && mine.rank && !rows.some(r => r.me)) {
+    const gap = document.createElement("tr"); gap.className = "gap"; const g = cell(gap, "…"); g.colSpan = 3; body.append(gap);
+    const tr = document.createElement("tr"); tr.className = "me";
+    cell(tr, String(mine.rank)); cell(tr, (online.me.name || "You") + " (you)", "name"); cell(tr, String(mine.level));
+    body.append(tr);
+  }
+  $("wlnote").textContent = "Ranked by last completed level · Not a daily reset" + (capped ? " · Showing the top " + rows.length : "");
 }
 
 // ---------- shared leaderboard (Supabase) ----------
@@ -1111,11 +1378,22 @@ function loadScript(src) {
   });
 }
 
+// Highest rank the public leaderboard function returns (it has no paging).
+const BOARD_LIMIT = 200;
+
+// A cancelled or failed Google sign-in comes back with an error in the URL.
+function oauthError() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const e = q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+  return e ? e.replace(/\+/g, " ").slice(0, 160) : "";
+}
+
 async function initOnline() {
   renderAccount();
   if (!ONLINE) return;
+  const failed = oauthError();
   try { await loadScript("vendor/supabase-js-2.120.0.js"); }
-  catch (e) { online.err = "Couldn't load the leaderboard."; renderBoard(); return; }
+  catch (e) { online.err = "Couldn't load the leaderboard."; online.ready = true; pendingPlay = false; renderBoard(); renderLobby(); return; }
   online.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
     auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
@@ -1127,16 +1405,24 @@ async function initOnline() {
       setTimeout(onUserChange, 0);      // don't call Supabase inside this callback
     }
   });
-  const { data } = await online.sb.auth.getSession();
-  online.user = (data.session && data.session.user) || null;
-  if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  const hadCode = /[?&]code=/.test(location.search);
+  let data = {}, gerr = null;
+  try { ({ data, error: gerr } = await online.sb.auth.getSession()); } catch (e) { gerr = e; }
+  online.user = (data && data.session && data.session.user) || null;
+  if (hadCode || failed) history.replaceState(null, "", location.pathname + (pendingPlay ? "#play" : ""));
   online.ready = true;
+  if (failed) lobbyMsg("Sign-in didn't finish (" + failed + "). You're still on the welcome screen; try again whenever you're ready.");
+  else if (!online.user && (hadCode || gerr)) lobbyMsg("Sign-in didn't finish. Try again.");
+  if (pendingPlay) { pendingPlay = false; if (online.user) enterGame({ push: false }); else history.replaceState(null, "", location.pathname); }
+  renderLobby();
   window.addEventListener("online", () => { if (online.user) sync(); });
   await onUserChange();
 }
 
 async function onUserChange() {
   renderAccount();
+  if (!online.user && view === "game") leaveGame({ msg: "You're signed out. Your progress on this device is saved; sign in again to keep playing." });
+  renderLobby();
   if (online.user) await sync();
   else await refreshBoard();
 }
@@ -1147,14 +1433,15 @@ async function signIn() {
     provider: "google",
     options: { redirectTo: location.origin + location.pathname }
   });
-  if (error) { online.err = errText(error); renderBoard(); }
+  if (error) lobbyMsg("Couldn't start Google sign-in: " + errText(error) + " Try again.");
 }
 
 async function signOut() {
   if (!online.sb) return;
   await online.sb.auth.signOut();
   online.user = null; online.me = null; online.problem = {};
-  renderAccount(); await refreshBoard();
+  if (view === "game") leaveGame({ msg: "Signed out. Your progress on this device is saved." });
+  renderAccount(); renderLobby(); await refreshBoard();
 }
 
 async function deleteMe() {
@@ -1216,6 +1503,7 @@ async function syncOnce() {
     else if (lvl > start) online.problem[run.id] = "";
   }
   online.me = me;
+  renderLobby();
   await syncHints(hints);
   score(); paint();
   renderSync();
@@ -1253,11 +1541,11 @@ function renderSync() {
 async function refreshBoard() {
   if (!online.sb) { renderBoard(); return; }
   const run = R.id;
-  const { data, error } = await online.sb.rpc("bd_leaderboard_run", { p_campaign: run, p_limit: 50 });
+  const { data, error } = await online.sb.rpc("bd_leaderboard_run", { p_campaign: run, p_limit: BOARD_LIMIT });
   if (run !== R.id) return;                     // switched runs while loading
   online.err = error ? errText(error) : "";
   if (!error) online.rows = data;
-  renderBoard();
+  renderBoard(); renderLobby();
 }
 
 function setSync(t) { $("syncmsg").textContent = t; }
@@ -1306,7 +1594,7 @@ function renderBoard() {
     cell(tr, String(r.rank), "rk"); cell(tr, r.name + (r.me ? " (you)" : ""), "name"); cell(tr, String(r.level));
     body.append(tr);
   }
-  // Signed-in player below the top 50: show their own row after a gap.
+  // Signed-in player below the top rows: show their own row after a gap.
   const mine = online.user && online.me && online.me.runs[R.id];
   if (mine && mine.rank && !rows.some(r => r.me)) {
     const gap = document.createElement("tr"); gap.className = "gap"; const td = cell(gap, "…"); td.colSpan = 3; body.append(gap);
