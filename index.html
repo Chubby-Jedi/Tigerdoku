@@ -139,6 +139,26 @@
   .actions button[aria-pressed="true"], .form button, #next {
     background: var(--accent); color: #fff; border-color: var(--accent);
   }
+  /* ---- win popup ---- */
+  .win {
+    width: min(360px, calc(100vw - 32px)); max-height: calc(100svh - 32px); overflow: auto;
+    border: 1px solid #efd9c6; border-radius: 26px; padding: 22px 22px 20px;
+    background: #fff8ec; color: #432c3d; text-align: center;
+    box-shadow: 0 24px 60px #3b234059, 0 2px 0 #fff inset;
+  }
+  .win::backdrop { background: #3b2340a6; backdrop-filter: blur(2px); }
+  .win[open] { animation: winpop .22s cubic-bezier(.2, .9, .3, 1.2); }
+  .win[open]::backdrop { animation: winfade .2s ease-out; }
+  @keyframes winpop { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+  @keyframes winfade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .win[open], .win[open]::backdrop { animation: none; } }
+  .win img { display: block; width: min(240px, 100%); height: auto; margin: 0 auto 10px; image-rendering: pixelated; }
+  .win h2 { font-size: 27px; margin: 0; letter-spacing: -.03em; color: #3b2340; }
+  .win p { margin: 6px 0 18px; font-size: 16px; font-weight: 650; color: #79576c; }
+  .win .btns { display: grid; gap: 8px; }
+  .win button { border-radius: 14px; font-weight: 800; min-height: 44px; padding: 8px 14px; }
+  .win .primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); font-size: 18px; min-height: 52px; box-shadow: 0 4px 0 #3b2340; }
+  .win .secondary { background: transparent; border: 1px solid #e6cbd8; font-size: 15px; color: #65375d; }
   .message { min-height: 38px; margin-top: 9px; font-size: 14px; line-height: 1.35; color: #65375d; }
   .keys { font-size: 12px; color: #866377; margin-top: 4px; line-height: 1.6; }
   .keys kbd { font: inherit; font-weight: 800; background: #f6e9f0; border-radius: 5px; padding: 0 4px; }
@@ -263,6 +283,16 @@
     </div>
   </section>
 </main>
+
+<dialog class="win" id="win" aria-labelledby="winh" aria-describedby="wintext">
+  <img src="assets/win-trophy.svg" alt="" width="240" height="144">
+  <h2 id="winh">Level complete!</h2>
+  <p id="wintext"></p>
+  <div class="btns">
+    <button type="button" class="primary" id="winnext">Next level</button>
+    <button type="button" class="secondary" id="winstay">Stay here</button>
+  </div>
+</dialog>
 <footer class="foot"><a href="privacy.html">Privacy</a></footer>
 
 <script src="leaderboard-config.js?v=2"></script>
@@ -471,6 +501,7 @@ function faceImg() {
 
 function start() {
   cancelTap(); drag = null; ttap = null;
+  if ($("win").open) $("win").close();
   b = boardFor(R, s.level); boardId = boardIdOf(b); n = b.size; g = b.regions.flat();
   sol = solve(g, n, 1)[0] || [];
   const at = s.attempts[akey(R, s.level)] || {};
@@ -753,7 +784,7 @@ function paint(msg) {
     msg = s.level === LAST ? "Campaign complete. You cleared all " + LAST + " levels!"
         : s.last > before ? "Level " + s.level + " complete! Level " + (s.level + 1) + " unlocked."
         : "Level " + s.level + " complete again. Progress unchanged.";
-    setTimeout(() => { if (!$("next").hidden) $("next").focus(); }, 0);
+    showWin(s.level);                // only on a fresh solve; loading a solved board never gets here
   }
 
   // The revealed tile stays outlined until a face is on it.
@@ -807,6 +838,29 @@ function score() {
   $("levelpick").value = s.level;
 }
 
+// ---------- win popup ----------
+let winBack = null;                 // where focus goes when the popup is dismissed
+function showWin(level) {
+  const d = $("win"), last = level >= LAST;
+  $("winh").textContent = last ? "Campaign complete!" : "Level complete!";
+  $("wintext").textContent = "Level " + level + " cleared." + (last ? " You cleared all " + LAST + " levels." : "");
+  $("winnext").hidden = last;
+  $("winstay").className = last ? "primary" : "secondary";
+  winBack = buttons[cur] || null;
+  if (d.open) d.close();
+  d.showModal();
+  (last ? $("winstay") : $("winnext")).focus({ preventScroll: true });
+}
+function closeWin(advance) {
+  const d = $("win");
+  if (!d.open) return;
+  d.close();
+  if (advance) { nextLevel(); return; }
+  const to = !$("next").hidden ? $("next") : winBack;
+  if (to && to.isConnected) to.focus({ preventScroll: true });
+}
+function nextLevel() { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } }
+
 function goLevel(l) {
   if (!Number.isInteger(l) || l < 1 || l > Math.min(s.last + 1, LAST)) return;
   finishDrag(); store(); s.level = l; start();
@@ -819,7 +873,17 @@ function wire() {
   $("clear").onclick = doClear;
   $("restart").onclick = doRestart;
   $("zoom").onclick = () => setZoom(!m.zoom);
-  $("next").onclick = () => { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } };
+  $("next").onclick = nextLevel;
+  $("winnext").onclick = () => closeWin(true);
+  $("winstay").onclick = () => closeWin(false);
+  $("win").addEventListener("cancel", e => { e.preventDefault(); closeWin(false); });   // Escape
+  $("win").addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;                 // keep Tab inside the popup
+    const f = [...$("win").querySelectorAll("button")].filter(x => !x.hidden);
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+  });
   $("levelpick").onchange = e => goLevel(Number(e.target.value));
   $("nameform").onsubmit = e => {
     e.preventDefault();
@@ -847,6 +911,7 @@ function wire() {
   window.addEventListener("blur", () => { ttap = null; finishDrag(); });
 
   document.addEventListener("keydown", e => {
+    if ($("win").open) return;                   // the popup handles its own keys
     if (drag) finishDrag();
     const t = e.target;
     if (t.tagName === "INPUT" || t.tagName === "SELECT" || e.altKey || e.metaKey) return;

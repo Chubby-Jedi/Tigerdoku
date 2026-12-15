@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 96" shape-rendering="crispEdges" aria-hidden="true">
+<defs>
+  <linearGradient id="gold" x2="0%" y2="100%">
+    <stop stop-color="#fff2a1"/><stop offset=".36" stop-color="#ffd752"/>
+    <stop offset="1" stop-color="#ee9b29"/>
+  </linearGradient>
+  <path id="heart" d="M0 2h2V0h4v2h2V0h4v2h2v5h-2v2h-2v2H8v2H6v-2H4V9H2V7H0z"/>
+  <path id="spark" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/>
+</defs>
+<g fill="#d5acfa"><path d="M29 12h5v5h-5zM133 29h5v5h-5zM19 59h4v4h-4zM120 12h4v4h-4z"/></g>
+<g fill="#ff9dbb"><path d="M18 28h4v7h-4zM140 53h4v6h-4zM42 10h4v4h-4zM121 66h4v4h-4z"/></g>
+<g fill="#66ceb1"><path d="M9 43h5v5H9zM147 39h4v4h-4zM36 66h5v4h-5zM131 16h4v4h-4z"/></g>
+<g fill="#f3bc3f"><use href="#spark" x="32" y="23"/><use href="#spark" x="122" y="43"/><use href="#spark" x="105" y="8"/><use href="#spark" x="13" y="69"/></g>
+<g fill="#ee3556" stroke="#522541" stroke-width="1.5"><use href="#heart" x="73" y="7"/><use href="#heart" x="22" y="45"/><use href="#heart" x="126" y="62"/></g>
+<path fill="#53304a" d="M37 79h86v12H37z"/>
+<path fill="#8ae1ca" d="M40 81h24v7H40z"/><path fill="#ffc1a9" d="M67 81h26v7H67z"/><path fill="#c5a1ed" d="M96 81h24v7H96z"/>
+<path d="M54 32H42v12l6 8h13M106 32h12v12l-6 8H99" fill="none" stroke="#522541" stroke-width="9"/>
+<path d="M54 32H42v12l6 8h13M106 32h12v12l-6 8H99" fill="none" stroke="#f9be3b" stroke-width="4"/>
+<path fill="url(#gold)" stroke="#522541" stroke-width="3" d="M51 26h58v13h-4v11h-5v7h-6v5h-9v8h9v4h5v8H61v-8h5v-4h9v-8h-9v-5h-6v-7h-5V39h-4z"/>
+<path fill="#fff5bd" d="M55 29h50v4H55zM60 39h5v11h-5zM64 50h6v4h-6zM65 75h19v3H65z"/>
+<path fill="#e58b29" d="M101 40h4v9h-5v7h-7v4h-8v-4h7v-5h5v-7h4z"/>
+</svg>
