@@ -297,6 +297,7 @@
 <footer class="foot"><a href="privacy.html">Privacy</a></footer>
 
 <script src="leaderboard-config.js?v=2"></script>
+<script src="assets/region-palette.js?v=1"></script>
 <script>
 "use strict";
 // 600 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
@@ -530,11 +531,13 @@ function start() {
   grid.replaceChildren();
   grid.style.setProperty("--n", n);
   $("frame").style.background = b.background || "#fff";
+  // Display only: neighbors get clearly different colors. Region data is untouched.
+  const displayColors = window.BoucheColors ? BoucheColors.regionPalette(b) : b.colors;
   buttons = g.map((reg, i) => {
     const r = (i / n) | 0, c = i % n;
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "cell"; btn.tabIndex = -1;
-    btn.style.setProperty("--c", b.colors[reg]);
+    btn.style.setProperty("--c", displayColors[reg] ?? b.colors[reg]);
     if (c === n - 1) btn.classList.add("lastc");
     if (r === n - 1) btn.classList.add("lastr");
     btn.addEventListener("click", e => { cur = i; tap(i, e); });
