@@ -67,6 +67,7 @@
   .hearts svg { display: block; width: clamp(22px, 5vw, 32px); height: auto; color: #e50808; }
   .hearts svg.spent { color: #09070a; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cell .wrong-badge { position:absolute; top:3%; right:3%; width:clamp(14px, 40%, 30px); height:auto; z-index:3; pointer-events:none; }
   .cell.wrong::after { content: ""; position: absolute; inset: 2px; border: 3px solid #d10a0a; border-radius: 4px; background: #ff00001f; animation: wrongflash .7s ease-out forwards; pointer-events: none; }
   @keyframes wrongflash { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .cell.wrong::after { animation: none; } }
@@ -342,6 +343,7 @@ const akey = (run, level) => boardIdOf(boardFor(run, level));
 
 // ---------- per-board state ----------
 let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
+let wrongSquares = new Set();     // rejected placements in this attempt, not tile marks
 let givens = new Set();            // starter faces in this attempt: fixed, never cleared or undone
 let base = 0, started = 0, running = false, done = false;
 const LIVES = 3;
@@ -479,7 +481,7 @@ function resumeClock() { if (!done && !out()) { started = Date.now(); running = 
 function fmt(t) { return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 
 function store() {
-  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done, lives, givens: [...givens] };
+  s.attempts[akey(R, s.level)] = { tiles: tiles.slice(), base: elapsed(), done, lives, givens: [...givens], wrongSquares: [...wrongSquares] };
   save();
 }
 
@@ -505,6 +507,7 @@ function start() {
   b = boardFor(R, s.level); boardId = boardIdOf(b); n = b.size; g = b.regions.flat();
   sol = solve(g, n, 1)[0] || [];
   const at = s.attempts[akey(R, s.level)] || {};
+  wrongSquares = new Set((Array.isArray(at.wrongSquares) ? at.wrongSquares : []).filter(i => Number.isInteger(i) && i >= 0 && i < n*n && !sol.includes(i)));
   const hasTiles = Array.isArray(at.tiles) && at.tiles.length === n * n;
   tiles = hasTiles ? at.tiles.map(x => [EMPTY, FACE_T, MARK].includes(x) ? x : EMPTY) : Array(n * n).fill(EMPTY);
   // Starter faces go to new attempts only. An attempt already begun (any mark,
@@ -686,6 +689,8 @@ function act(i, v) {
 
 // A face outside the board's one solution: rejected, one life, square left as it was.
 function wrongFace(i) {
+  if (wrongSquares.has(i)) { say("Already ruled out: " + cellName(i) + ". No life lost."); return; }
+  wrongSquares.add(i);
   lives = Math.max(0, lives - 1);
   const btn = buttons[i];
   btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
@@ -700,7 +705,7 @@ function wrongFace(i) {
 function doRestart() {
   finishDrag(); cancelTap();
   if (!out()) return;
-  tiles = freshTiles(); lives = LIVES; done = false; base = 0; undo = [];   // same starter faces
+  tiles = freshTiles(); lives = LIVES; done = false; base = 0; undo = []; wrongSquares.clear();   // same starter faces
   running = false; resumeClock();
   paint("Level " + s.level + " restarted. Three lives."); store();
   buttons[cur].focus();
@@ -722,7 +727,7 @@ function doClear() {
   if (done) {
     // Replay: fresh attempt. Campaign progress (s.last) is never lowered.
     givens = new Set(starterCells());          // a new attempt gets the current starters
-    tiles = freshTiles(); done = false; base = 0; undo = []; lives = LIVES;
+    tiles = freshTiles(); done = false; base = 0; undo = []; lives = LIVES; wrongSquares.clear();
     running = false; resumeClock();
   } else {
     for (const [i] of changes) tiles[i] = EMPTY;
@@ -800,11 +805,13 @@ function paint(msg) {
     btn.replaceChildren();
     if (v === FACE_T) btn.append(faceImg());
     else if (v === MARK) btn.append(markIcon());
+    if (wrongSquares.has(i)) btn.insertAdjacentHTML("beforeend",
+      '<svg class="wrong-badge" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="#fff8ef" stroke="#771f36" stroke-width="1"/><circle cx="12" cy="12" r="7.7" fill="none" stroke="#b71c37" stroke-width="2.6"/><path d="M6.5 6.5l11 11" stroke="#b71c37" stroke-width="2.6" stroke-linecap="round"/></svg>');
     btn.setAttribute("aria-label",
       "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
       (v === FACE_T ? (givens.has(i) ? "face, starter" : "face") : v === MARK ? "marked" : "empty") +
       (why ? ", conflict: " + [...why].map(w => WHY[w]).join(", ") : "") +
-      (i === hot ? ", hint" : ""));
+      (i === hot ? ", hint" : "") + (wrongSquares.has(i) ? ", wrong guess, already ruled out" : ""));
   });
 
   $("undo").disabled = done || out() || !undo.length;
