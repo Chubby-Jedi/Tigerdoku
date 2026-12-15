@@ -15,7 +15,7 @@ Place exactly one face in every row, every column and every color region. Faces 
 - **Wrong guesses are remembered:** a rejected Bouche leaves a small red circle-with-slash in that square's top-right corner. It survives Undo, Clear board, reload and level switching, and trying the same square again costs no life. Restart level or Replay board starts fresh without them.
 - **Region colors** are picked at display time by `assets/region-palette.js`: twelve distinct swatches, with the most different ones given to regions that touch. The same layout always gets the same colors. The board files keep their original colors, which are used only if the helper fails to load.
 - **One hint per board.** It outlines one correct tile. Undo, Clear board, reload or replay don't give it back, and a hint recorded on a board earlier still counts; signed in, the account remembers it across devices.
-- **Game Table layout:** charcoal page, board fit to the screen (no in-game zoom; browser pinch zoom still works), Undo / Hint / Clear board under the board, and campaign progress, How to play and the leaderboard in one sidebar. On phones the rules start folded below the controls.
+- **Game Table layout:** charcoal page, board fit to the screen (no in-game zoom; browser pinch zoom still works), Undo / Hint / Clear board under the board, and campaign progress, the leaderboard and a folded How to play (below the leaderboard) in one sidebar, in that order on phones too.
 - Progress and the in-progress board are saved in your browser.
 
 ## Files

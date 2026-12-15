@@ -215,7 +215,7 @@
   .win .primary { background: var(--amber); color: #272217; border: 1px solid transparent; font-size: 17px; min-height: 50px; }
   .win .secondary { background: transparent; border: 1px solid var(--panel-edge); font-size: 14px; color: var(--ink); }
 
-  /* ---- narrow screens: board fits the screen, then controls, rules, progress, leaderboard ---- */
+  /* ---- narrow screens: board fits the screen, then controls, progress, leaderboard, rules ---- */
   @media (max-width: 730px) {
     .bar, main { width: calc(100% - 28px); }
     .bar { height: 51px; }
@@ -233,7 +233,6 @@
     .message:empty { display: none; }
     aside { margin: 0; padding: 0; border-left: 0; }
     aside > * { border-top: 1px solid var(--edge); margin-top: 0 !important; padding: 12px 0 !important; }
-    .guide { order: -1; }
     .keys { display: none; }
   }
   @media (max-width: 360px) {
@@ -284,17 +283,6 @@
       <label class="jump" for="levelpick"><span>Jump to level</span><select id="levelpick"></select></label>
     </section>
 
-    <details class="guide" id="guide" open>
-      <summary><h2>How to play</h2></summary>
-      <ol id="rules" aria-label="How to play">
-        <li>Put one Bouche in each colored region.</li>
-        <li>Put one in every row and column.</li>
-        <li>Keep faces apart, even at the corners.</li>
-        <li>A wrong Bouche costs a life. Lose three and restart the level.</li>
-      </ol>
-      <p class="keys">Keys: arrows move, <kbd>X</kbd> mark, <kbd>B</kbd> or <kbd>F</kbd> Bouche, <kbd>Backspace</kbd>/<kbd>Delete</kbd> clear, <kbd>Enter</kbd> same as a tap, <kbd>U</kbd> undo, <kbd>H</kbd> hint.</p>
-    </details>
-
     <section class="leader" aria-labelledby="lbh">
       <h2 id="lbh">Leaderboard</h2>
       <p class="sub" id="lbnote"><strong>Local preview.</strong> Progress is saved in this browser only. The shared leaderboard isn't connected yet.</p>
@@ -318,6 +306,17 @@
         <button type="button" class="linkish" id="deleteme">Remove me from the leaderboard</button>
       </p>
     </section>
+
+    <details class="guide" id="guide">
+      <summary><h2>How to play</h2></summary>
+      <ol id="rules" aria-label="How to play">
+        <li>Put one Bouche in each colored region.</li>
+        <li>Put one in every row and column.</li>
+        <li>Keep faces apart, even at the corners.</li>
+        <li>A wrong Bouche costs a life. Lose three and restart the level.</li>
+      </ol>
+      <p class="keys">Keys: arrows move, <kbd>X</kbd> mark, <kbd>B</kbd> or <kbd>F</kbd> Bouche, <kbd>Backspace</kbd>/<kbd>Delete</kbd> clear, <kbd>Enter</kbd> same as a tap, <kbd>U</kbd> undo, <kbd>H</kbd> hint.</p>
+    </details>
 
     <section class="timer" aria-label="Timer">
       <label class="check"><input type="checkbox" id="showtime"> Show time on this board</label>
@@ -1063,7 +1062,6 @@ async function boot() {
   wire();
   // In-game zoom is gone: everyone plays the fit-to-screen board. An old
   // "zoom" preference is dropped from the saved settings on the next save.
-  $("guide").open = !matchMedia("(max-width: 730px)").matches;   // rules start folded on phones
   start();
   setInterval(tickTime, 500);
   tickTime();
