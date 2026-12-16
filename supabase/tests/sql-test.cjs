@@ -1,5 +1,5 @@
 // Tests schema.sql against a LOCAL Postgres loaded with local-shim.sql,
-// schema.sql and campaign-seed.sql. Calls every function as the real
+// schema.sql, campaign-seed.sql and nickname-required.sql. Calls every function as the real
 // anon/authenticated roles with fake JWT claims, the way Supabase does.
 // Usage: PGURL=postgres://postgres@localhost:5433/bd node supabase/tests/sql-test.cjs
 // Needs the `pg` npm package.
@@ -128,6 +128,11 @@ const rowCount = async () => Number((await pool.query("select count(*) from bd_p
   for (let lv = 1; lv <= 3; lv++) await submit(C, lv, sol(lv));
   ok("A at 10, B at 10, C at 3", (await rawLevel(A)) === 10 && (await rawLevel(B)) === 10 && (await rawLevel(C)) === 3);
   ok("C got a default name", (await me(C)).name === "New player");
+  // nickname-required.sql: an account still on the placeholder stays off the board until it picks a name.
+  const hidden = await board(null);
+  ok("unnamed C is not on the board; ranks counted without it", hidden.length === 2 && hidden.map(x => x.rank).join(",") === "1,1" && !hidden.some(x => /new player/i.test(x.name)), JSON.stringify(hidden));
+  ok("'New player' can't be chosen as a name (any case)", /reserved_name/.test((await as(C, "select public.bd_set_name($1)", [" nEw   PLAYER "])).err || ""));
+  await as(C, "select public.bd_set_name('Cee')");
 
   // --- leaderboard: same for everyone, ties share a rank, 'me' flag per caller
   const ba = await board(A), bb = await board(B), bn = await board(null);

@@ -231,6 +231,13 @@
   .intro h1 { font-size: clamp(32px, 5.85vw, 60px); font-weight: 750; line-height: 1.03; letter-spacing: -.065em; margin: 7px 0 8px; }
   .intro h1 em { color: #f3d698; font-style: normal; }
   .lede { color: var(--muted); font-size: 14px; }
+  .nickbox { margin: -6px 0 18px; padding: 14px 16px; border: 1px solid #8b724a; border-radius: 11px; background: linear-gradient(120deg, #3a3020, #23241e 70%); }
+  .nickbox[hidden] { display: none; }
+  .nickbox label { display: block; font-weight: 760; font-size: 15px; color: var(--ink); }
+  .nickbox .tiny { margin: 3px 0 9px; color: #c5c4ad; font-size: 12.5px; }
+  .nickbox input { width: min(360px, 100%); padding: 10px 11px; border-radius: 8px; border: 1px solid #6b5a36; background: #1b1e1a; color: var(--ink); font: inherit; font-size: 16px; }
+  .nickbox input[aria-invalid="true"] { border-color: #e98a7a; }
+  .nickbox .nickerr:not(:empty) { margin: 7px 0 0; color: #f0a596; font-size: 13px; }
   .lobbymsg:not(:empty) { margin: -8px 0 16px; padding: 10px 12px; border: 1px solid #6b5a36; border-radius: 9px; background: #2a2619; color: #f1dbaf; font-size: 13px; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 20px; align-items: stretch; }
   .wl, .camp { border: 1px solid #414239; border-radius: 17px; background: #1d201b; min-width: 0; }
@@ -370,6 +377,12 @@
     <p class="lede">Climb the leaderboard one puzzle at a time.</p>
   </div>
   <p class="lobbymsg" id="lobbymsg" role="status" aria-live="polite"></p>
+  <form class="nickbox" id="nickbox" hidden novalidate>
+    <label for="nick">Pick a nickname to play</label>
+    <p class="tiny" id="nickhelp">It's shown on the public leaderboard, so don't use your real name. You can change it later.</p>
+    <input id="nick" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your nickname" aria-describedby="nickhelp nickerr" required>
+    <p class="nickerr" id="nickerr" role="alert"></p>
+  </form>
   <div class="layout">
     <section class="wl" aria-labelledby="wlh">
       <div class="wl-head">
@@ -1097,7 +1110,7 @@ function wire() {
   $("nameform").onsubmit = e => {
     e.preventDefault();
     const name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 32);
-    if (online.user) setServerName(name);
+    if (online.user) { if (isPlaceholder(name)) { setSync("Pick a nickname that isn't \u201cNew player\u201d."); return; } setServerName(name); }
     else { m.name = name; save(); score(); }
   };
   $("signin").onclick = signIn;
@@ -1243,7 +1256,41 @@ async function boot() {
 let view = "welcome", pendingPlay = false, lobbyNote = "";
 const CHIPS = ["#dfbbf6", "#a1d8bc", "#eabb79", "#9fbfef", "#eea498", "#c1d390", "#d7a6ae", "#acd4e4"];
 
-function canPlay() { return !ONLINE || !!online.user; }
+// Signed-in players need a real nickname before they play ("New player" is the server's placeholder).
+const isPlaceholder = n => !n || /^new player$/i.test(String(n).replace(/\s+/g, " ").trim());
+// true / false, or null while we don't know yet. If the profile can't load, don't block play:
+// the server keeps unnamed players off the board anyway.
+function needName() {
+  if (!ONLINE || !online.user) return false;
+  if (online.me) return isPlaceholder(online.me.name);
+  return online.meFailed ? false : null;
+}
+function canPlay() { return !ONLINE || (!!online.user && needName() === false); }
+// A reload on #play waits for the session and the nickname check before opening the board.
+function resolvePending() {
+  if (!pendingPlay || (online.user && needName() === null)) return;
+  pendingPlay = false;
+  if (canPlay()) enterGame({ push: false });
+  else history.replaceState(null, "", location.pathname + location.search);
+}
+function nickErr(t) {
+  $("nickerr").textContent = t; $("nick").setAttribute("aria-invalid", t ? "true" : "false");
+  if (t) $("nick").focus();
+}
+async function saveNick() {
+  const v = $("nick").value.replace(/\s+/g, " ").trim().slice(0, 32);
+  if (!v) return nickErr("Type a nickname first.");
+  if (isPlaceholder(v)) return nickErr("\u201cNew player\u201d is the placeholder. Pick something that's yours.");
+  online.savingNick = true; renderLobby();
+  const { data, error } = await online.sb.rpc("bd_set_name", { p_name: v });
+  online.savingNick = false;
+  if (error) { renderLobby(); return nickErr(errText(error)); }
+  m.name = data.name; save();
+  online.me = Object.assign(online.me || { runs: {} }, { name: data.name });
+  $("name").value = data.name; nickErr("");
+  renderAccount(); renderLobby(); refreshBoard();
+  enterGame();
+}
 function lobbyMsg(t) { lobbyNote = t || ""; $("lobbymsg").textContent = lobbyNote; }
 
 function enterGame({ push = true } = {}) {
@@ -1277,6 +1324,7 @@ function leaveGame({ msg = "", history: hist = true } = {}) {
 
 function wireLobby() {
   for (const id of ["cta", "cta2"]) $(id).onclick = onCta;
+  $("nickbox").onsubmit = e => { e.preventDefault(); onCta(); };
   $("tolobby").onclick = () => leaveGame();
   window.addEventListener("popstate", () => {
     if (location.hash === "#play") { if (canPlay()) enterGame({ push: false }); else history.replaceState(null, "", location.pathname); }
@@ -1286,7 +1334,9 @@ function wireLobby() {
 
 function onCta() {
   if (ONLINE && !online.sb && online.ready) { location.reload(); return; }   // sign-in couldn't load: try again
-  if (!canPlay()) { signIn(); return; }
+  if (ONLINE && !online.user) { signIn(); return; }
+  if (online.savingNick || needName() === null) return;
+  if (needName()) { saveNick(); return; }
   enterGame();
 }
 
@@ -1304,12 +1354,18 @@ function renderLobby() {
   else if (!online.ready) { label = "Checking sign-in…"; disabled = true; note = "Google sign-in required to play. Only your nickname and level appear on the leaderboard."; }
   else if (!online.sb) { label = "Try again"; note = "Sign-in couldn't load. Check your connection and try again."; }
   else if (!online.user) { label = "Sign in to play"; note = "Google sign-in required to play. Only your nickname and level appear on the leaderboard."; }
+  else if (online.savingNick) { label = "Saving nickname…"; disabled = true; note = "Saving your nickname."; }
+  else if (needName() === null) { label = "Loading your profile…"; disabled = true; note = "Signed in. Checking your nickname."; }
+  else if (needName()) { label = "Save nickname and play"; note = "Signed in. Pick a nickname above to start; it's what the leaderboard shows."; }
   else {
     const cont = hasProgress();
     label = cont ? "Continue campaign" : "Start campaign";
     note = cont ? "Signed in. Pick up at Level " + s.level + "." : "Signed in. Level 1 is ready.";
   }
   for (const id of ["cta", "cta2"]) { $(id).querySelector(".ctatext").textContent = label; $(id).disabled = disabled; }
+  const nb = $("nickbox"), show = ONLINE && !!online.user && needName() === true;
+  if (nb.hidden === show) { nb.hidden = !show; if (show) { $("nick").value = ""; nickErr(""); } }
+  $("nick").disabled = !!online.savingNick;
   $("authnote").textContent = note;
   renderWelcomeBoard();
 }
@@ -1369,7 +1425,7 @@ function renderWelcomeBoard() {
 const CFG = window.BOUCHEDOKU_CONFIG || {};
 const ONLINE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 // me: { name, runs: { [run id]: { level, rank } } }; problem: sticky sync message per run.
-const online = { sb: null, user: null, me: null, rows: null, busy: null, again: false, err: "", ready: false, problem: {} };
+const online = { sb: null, user: null, me: null, meFailed: false, savingNick: false, rows: null, busy: null, again: false, err: "", ready: false, problem: {} };
 
 const ERRORS = {
   not_signed_in: "You're signed out.",
@@ -1383,7 +1439,8 @@ const ERRORS = {
   rule_column: "two faces share a column",
   rule_region: "two faces share a region",
   rule_touch: "two faces touch",
-  bad_name: "Pick a name with at least one visible character."
+  bad_name: "Pick a name with at least one visible character.",
+  reserved_name: "\u201cNew player\u201d is the placeholder. Pick something that's yours."
 };
 const isNetErr = e => !e.code && /fetch|network|Failed/i.test(e.message || "");
 function errText(e) {
@@ -1423,7 +1480,7 @@ async function initOnline() {
     if (!online.ready) return;          // startup is handled below
     const u = (session && session.user) || null;
     if ((u && u.id) !== (online.user && online.user.id)) {
-      online.user = u; online.me = null;
+      online.user = u; online.me = null; online.meFailed = false;
       setTimeout(onUserChange, 0);      // don't call Supabase inside this callback
     }
   });
@@ -1435,7 +1492,7 @@ async function initOnline() {
   online.ready = true;
   if (failed) lobbyMsg("Sign-in didn't finish (" + failed + "). You're still on the welcome screen; try again whenever you're ready.");
   else if (!online.user && (hadCode || gerr)) lobbyMsg("Sign-in didn't finish. Try again.");
-  if (pendingPlay) { pendingPlay = false; if (online.user) enterGame({ push: false }); else history.replaceState(null, "", location.pathname); }
+  resolvePending();
   renderLobby();
   window.addEventListener("online", () => { if (online.user) sync(); });
   await onUserChange();
@@ -1461,7 +1518,7 @@ async function signIn() {
 async function signOut() {
   if (!online.sb) return;
   await online.sb.auth.signOut();
-  online.user = null; online.me = null; online.problem = {};
+  online.user = null; online.me = null; online.meFailed = false; online.problem = {};
   if (view === "game") leaveGame({ msg: "Signed out. Your progress on this device is saved." });
   renderAccount(); renderLobby(); await refreshBoard();
 }
@@ -1501,8 +1558,16 @@ async function syncOnce() {
   for (const run of Object.values(RUNS)) {
     const sv = saves[run.id];
     const r0 = await online.sb.rpc("bd_me_run", { p_campaign: run.id });
-    if (r0.error) { setSync(errText(r0.error)); return; }
+    if (r0.error) {
+      setSync(errText(r0.error));
+      if (!online.me) { online.meFailed = true; renderLobby(); resolvePending(); }
+      return;
+    }
     me.name = r0.data.name; hints = r0.data.hints || [];
+    if (!online.me || online.me.name !== me.name) {   // nickname known: unlock (or gate) the lobby before the uploads finish
+      online.me = Object.assign(online.me || { runs: {} }, { name: me.name }); online.meFailed = false;
+      renderLobby(); resolvePending();
+    }
     const start = r0.data.level | 0;
     let lvl = start, problem = "";
     while (lvl < LAST && sv.proofs[akey(run, lvl + 1)]) {
@@ -1524,6 +1589,7 @@ async function syncOnce() {
     if (problem) online.problem[run.id] = problem;
     else if (lvl > start) online.problem[run.id] = "";
   }
+  if (online.me) me.name = online.me.name;     // a nickname saved while this sync ran wins
   online.me = me;
   renderLobby();
   await syncHints(hints);
@@ -1585,9 +1651,9 @@ function renderAccount() {
     $("lbnote").textContent = signedIn
       ? "Your progress is saved to your account. Names are public, so use a nickname."
       : "Sign in to put your progress on the shared board. Only your nickname and level are shown.";
-    const needName = signedIn && online.me && (!online.me.name || online.me.name === "New player");
-    $("namehint").textContent = needName ? "Pick a nickname for the board (not your real name)." : "";
-    if (signedIn && online.me && online.me.name && document.activeElement !== $("name")) $("name").value = online.me.name;
+    const noNick = needName() === true;
+    $("namehint").textContent = noNick ? "Pick a nickname for the board (not your real name)." : "";
+    if (signedIn && online.me && !noNick && document.activeElement !== $("name")) $("name").value = online.me.name;
   }
 }
 

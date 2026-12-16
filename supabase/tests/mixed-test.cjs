@@ -1,5 +1,5 @@
 // Tests mixed-campaign.sql against a LOCAL Postgres loaded with local-shim.sql,
-// schema.sql, campaign-seed.sql and mixed-campaign.sql. Run sql-test.cjs too:
+// schema.sql, campaign-seed.sql, mixed-campaign.sql and nickname-required.sql. Run sql-test.cjs too:
 // it checks the original functions, which this file must not change.
 // Usage: PGURL=postgres://postgres@localhost:5433/bd node supabase/tests/mixed-test.cjs
 "use strict";
@@ -45,6 +45,7 @@ const hint = (who, b, c) => as(who, "select public.bd_use_hint($1, $2) r", [b, c
 (async () => {
   await pool.query("delete from bd_private.players; delete from auth.users");
   await pool.query("insert into auth.users(id) values ($1),($2)", [A, B]);
+  await as(A, "select public.bd_set_name('Ay')"); await as(B, "select public.bd_set_name('Bee')");   // a nickname is required to be listed
 
   // --- order on the server matches the file, every board once
   const rows = (await pool.query("select level, source_level, size from bd_private.campaign_order where campaign='mixed-v2' order by level")).rows;
@@ -101,6 +102,15 @@ const hint = (who, b, c) => as(who, "select public.bd_use_hint($1, $2) r", [b, c
   ok("classic leaderboard only has A", cb.length === 1 && cb[0].level === 2, JSON.stringify(cb));
   ok("old leaderboard = classic run", JSON.stringify((await as(null, "select public.bd_leaderboard(50) r")).r) === JSON.stringify(cb));
   ok("rank in mixed for A is 2", (await me(A, "mixed-v2")).rank === 2);
+  // nickname-required.sql: back on the placeholder, A drops off the board and B is unaffected
+  await pool.query("update bd_private.players set display_name='New player' where id=$1", [A]);
+  const mh = await board(null, "mixed-v2");
+  ok("unnamed A hidden from the mixed board", mh.length === 1 && mh[0].level === 600 && mh[0].rank === 1, JSON.stringify(mh));
+  ok("unnamed A has no rank but keeps its level", (await me(A, "mixed-v2")).rank === null && (await me(A, "mixed-v2")).level === 2);
+  ok("unnamed A hidden from the classic board too", (await board(null, "classic-v1")).length === 0);
+  ok("server refuses 'New player' as a nickname", /reserved_name/.test((await as(A, "select public.bd_set_name('new player')")).err || ""));
+  await as(A, "select public.bd_set_name('Ay')");
+  ok("named again: A back at rank 2", (await me(A, "mixed-v2")).rank === 2 && (await board(null, "mixed-v2")).length === 2);
 
   // --- a player already at 100 continues at 101 without replaying 100
   await pool.query("insert into auth.users(id) values ($1)", [C100]);
