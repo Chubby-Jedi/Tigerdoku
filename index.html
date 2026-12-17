@@ -842,6 +842,12 @@ function dragMove(e) {
 // (it treats that tap as "stop the fling"). The click that does follow is ignored.
 let ttap = null;                    // { id, i } finger down on square i
 let touchClickUntil = 0;
+// The click a browser sends after a board tap lands wherever that tap's finger was. If the
+// tap just opened a popup, that spot may now be a popup button: ignore that one click.
+let ghostTap = null;                // { x, y, until }
+// Right after Next or Retry, the rest of that gesture (a double-click's second click, a
+// repeated Enter) must not land on the new board. A fresh single click starts a new gesture.
+let quietUntil = 0;
 function touchDown(e) {
   if (e.pointerType !== "touch" || !e.isPrimary) return;
   const i = cellAt(e.clientX, e.clientY);
@@ -854,6 +860,7 @@ function pointerUp(e) {
   const i = ttap.i; ttap = null;
   if (moved || cellAt(e.clientX, e.clientY) !== i) return;
   touchClickUntil = Date.now() + 800;
+  ghostTap = { x: e.clientX, y: e.clientY, until: touchClickUntil };
   cur = i; tap(i, { detail: 1 });
 }
 
@@ -1090,7 +1097,8 @@ function closeWin(advance) {
   const d = $("win");
   if (!d.open) return;
   d.close();
-  if (advance) { nextLevel(); return; }
+  // A double-click or a second Enter on the button must not land on the new board.
+  if (advance) { nextLevel(); quietUntil = Date.now() + 500; return; }
   const to = !$("next").hidden ? $("next") : winBack;
   if (to && to.isConnected) to.focus({ preventScroll: true });
 }
@@ -1106,7 +1114,7 @@ function closeLose(retry) {
   const d = $("lose");
   if (!d.open) return;
   d.close();
-  if (retry) { doRestart(); return; }
+  if (retry) { doRestart(); quietUntil = Date.now() + 500; return; }
   const to = !$("restart").hidden ? $("restart") : buttons[cur];
   if (to && to.isConnected) to.focus({ preventScroll: true });
 }
@@ -1155,12 +1163,22 @@ function wire() {
   // The click fired by a drag's release (on a square or on the grid) is not a tap,
   // and a touch tap was already handled when the finger lifted.
   grid.addEventListener("click", e => {
+    if (Date.now() < quietUntil) {
+      if (e.detail === 1) quietUntil = 0;
+      else { e.stopPropagation(); e.preventDefault(); return; }
+    }
     if (Date.now() < swallowClickUntil || Date.now() < touchClickUntil) { e.stopPropagation(); e.preventDefault(); }
     swallowClickUntil = 0;
   }, true);
   window.addEventListener("pointermove", dragMove);
   window.addEventListener("pointerup", pointerUp);
-  document.addEventListener("click", e => { if (!$("grid").contains(e.target)) swallowClickUntil = 0; }, true);
+  document.addEventListener("click", e => {
+    const gt = ghostTap; ghostTap = null;
+    if ($("grid").contains(e.target)) return;
+    swallowClickUntil = 0;
+    if (gt && Date.now() < gt.until && Math.abs(e.clientX - gt.x) < 12 && Math.abs(e.clientY - gt.y) < 12) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  window.addEventListener("pointerdown", () => { ghostTap = null; }, true);   // a new touch owns the next click
   window.addEventListener("pointercancel", e => { if (ttap && e.pointerId === ttap.id) ttap = null; if (drag && e.pointerId === drag.id) finishDrag(); });
   window.addEventListener("blur", () => { ttap = null; finishDrag(); });
 
