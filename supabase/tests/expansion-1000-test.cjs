@@ -16,6 +16,28 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log((cond ? "PASS " : "FAIL ") + name + (extra !== undefined ? "  [" + extra + "]" : "")); };
 const psqlFile = f => execFileSync("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", path.join(ROOT, f)], { stdio: ["ignore", "pipe", "pipe"] });
 const psqlTry = f => { try { psqlFile(f); return ""; } catch (e) { return String(e.stderr || e.message); } };
+// Like the Supabase SQL editor seemed to: every top-level statement runs on its own connection
+// in autocommit, so nothing (transactions, temp tables) carries over between statements.
+function splitSql(text) {
+  const out = []; let cur = "", tag = null;
+  for (let i = 0; i < text.length; i++) {
+    if (!tag && text.startsWith("--", i)) { const j = text.indexOf("\n", i); i = j < 0 ? text.length : j; cur += "\n"; continue; }
+    const m = text.slice(i).match(/^\$[A-Za-z_]*\$/);
+    if (m) { if (!tag) tag = m[0]; else if (m[0] === tag) tag = null; cur += m[0]; i += m[0].length - 1; continue; }
+    if (!tag && text[i] === ";") { if (cur.trim()) out.push(cur.trim()); cur = ""; continue; }
+    cur += text[i];
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function psqlEachStatement(f) {
+  for (const st of splitSql(require("fs").readFileSync(path.join(ROOT, f), "utf8"))) {
+    if (/^(begin|commit)$/i.test(st)) continue;                       // the editor's own handling of these
+    try { execFileSync("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", "-"], { input: st + ";\n", stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64e6 }); }
+    catch (e) { return String(e.stderr || e.message); }
+  }
+  return "";
+}
 const sol = lv => { const L = exp.levels[lv - 101]; return eng.solve(L.regions.flat(), L.size, 1)[0]; };
 const U = k => "00000000-0000-4000-8000-00000000e" + String(k).padStart(3, "0");
 
@@ -55,13 +77,15 @@ const U = k => "00000000-0000-4000-8000-00000000e" + String(k).padStart(3, "0");
   ok("before: Level 601 can't be submitted (cap is 600)", /no_such_level|check|violat/.test((await submit(U(1), 601, sol(601))).err || ""));
 
   // ---------- apply ----------
-  const e1 = psqlTry("supabase/expansion-1000.sql");
-  ok("expansion-1000.sql applies cleanly", e1 === "", e1.slice(0, 300));
+  const statements = splitSql(require("fs").readFileSync(path.join(ROOT, "supabase/expansion-1000.sql"), "utf8"));
+  ok("expansion-1000.sql is a single statement (all-or-nothing in any editor)", statements.length === 1 && /^do \$migration\$/.test(statements[0]), statements.length);
+  const e1 = psqlEachStatement("supabase/expansion-1000.sql");
+  ok("expansion-1000.sql applies cleanly, run statement-by-statement like the Supabase editor", e1 === "", e1.slice(0, 300));
   // Guarded rollback: allowed now (nobody past 600 yet), then re-apply.
   const snapR = await snap();
-  const r1 = psqlTry("supabase/rollback-expansion-1000.sql");
+  const r1 = psqlEachStatement("supabase/rollback-expansion-1000.sql");
   ok("rollback before anyone passes 600: back to 600 boards, player data unchanged", r1 === "" && (await q("select count(*)::int n from bd_private.campaign"))[0].n === 600 && (await snap()) === snapR, r1.slice(0, 200));
-  const e1b = psqlTry("supabase/expansion-1000.sql");
+  const e1b = psqlEachStatement("supabase/expansion-1000.sql");
   ok("expansion re-applies after a rollback", e1b === "" && (await q("select count(*)::int n from bd_private.campaign"))[0].n === 1000, e1b.slice(0, 200));
   ok("after: 1000 boards and 1000 Mixed order entries", (await q("select count(*)::int n from bd_private.campaign"))[0].n === 1000 && (await q("select count(*)::int n from bd_private.campaign_order where campaign='mixed-v2'"))[0].n === 1000);
   ok("players, progress and hints byte-for-byte unchanged", (await snap()) === before);
@@ -89,15 +113,15 @@ const U = k => "00000000-0000-4000-8000-00000000e" + String(k).padStart(3, "0");
 
   // ---------- re-running is safe; the old file refuses ----------
   const snapMid = await snap();
-  const e2 = psqlTry("supabase/expansion-1000.sql");
+  const e2 = psqlEachStatement("supabase/expansion-1000.sql");
   ok("re-running expansion-1000.sql: succeeds and changes no player data", e2 === "" && (await snap()) === snapMid, e2.slice(0, 200));
-  const r2 = psqlTry("supabase/rollback-expansion-1000.sql");
+  const r2 = psqlEachStatement("supabase/rollback-expansion-1000.sql");
   ok("rollback refuses once anyone is past 600, nothing changed", /progress past Level 600/.test(r2) && (await snap()) === snapMid && (await q("select count(*)::int n from bd_private.campaign"))[0].n === 1000, r2.slice(0, 200));
   const e3 = psqlTry("supabase/expansion-600.sql");
   ok("old expansion-600.sql now refuses to run, nothing changed", /already has Levels 601-1000/.test(e3) && (await snap()) === snapMid && (await q("select count(*)::int n from bd_private.campaign"))[0].n === 1000);
   // ---------- refuses if the server's 101-600 differ from the file ----------
   await q("update bd_private.campaign set regions = regions[2:array_length(regions,1)] || regions[1:1] where level = 300");
-  const e4 = psqlTry("supabase/expansion-1000.sql");
+  const e4 = psqlEachStatement("supabase/expansion-1000.sql");
   ok("a server whose Levels 101-600 differ is refused, nothing changed", /differ from campaign-expansion-v1.json/.test(e4) && (await snap()) === snapMid, e4.slice(0, 200));
 
   await pool.end();

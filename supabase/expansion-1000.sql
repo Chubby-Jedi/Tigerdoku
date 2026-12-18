@@ -2,23 +2,27 @@
 -- Do not edit by hand. Safe to re-run.
 --
 -- BoucheDoku: Levels 101-1000 for the Mixed campaign.
--- Run once in the Supabase SQL editor AFTER schema.sql, campaign-seed.sql
--- and mixed-campaign.sql. It:
---   * raises the Mixed level cap from 100 to 1000 (boards, order, progress);
---   * adds boards 101-1000 (board number = level, ID "expansion-<level>");
---   * appends them to the Mixed order as levels 101-1000.
+-- Run once in the Supabase SQL editor AFTER schema.sql, campaign-seed.sql,
+-- mixed-campaign.sql and expansion-600.sql. It:
+--   * raises the Mixed level cap to 1000 (boards, order, progress);
+--   * adds boards 601-1000 (board number = level, ID "expansion-<level>");
+--   * appends them to the Mixed order as levels 601-1000.
 -- It does not touch Levels 1-600, anyone's progress or score, nicknames, hints,
 -- or the archived original-order scores (players.last_level stays capped at 100).
 -- Before changing anything it checks that this server's Levels 101-600 are exactly
 -- the boards in campaign-expansion-v1.json; if not, it stops and nothing changes.
--- If anything doesn't line up it raises an error and the whole file rolls back.
 -- Only ever WIDENS limits. Never run an older, smaller expansion file after this one.
+--
+-- The whole migration is ONE statement (a single DO block), so it is all-or-nothing
+-- however the SQL editor runs it: any error rolls back every change in it.
 
-begin;
-
--- The new boards, staged first so they can be compared before anything is written.
-create temp table bd_expansion_stage (level int primary key, size int not null, regions smallint[] not null) on commit drop;
-insert into bd_expansion_stage (level, size, regions) values
+do $migration$
+declare bad int;
+begin
+  -- 1. Stage the new boards so they can be compared before anything is written.
+  drop table if exists pg_temp.bd_expansion_stage;
+  create temp table bd_expansion_stage (level int primary key, size int not null, regions smallint[] not null);
+  insert into bd_expansion_stage (level, size, regions) values
   (101, 11, '{4,4,4,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,0,0,4,4,0,0,2,2,0,0,3,0,0,4,4,4,4,4,2,0,3,3,8,8,4,4,4,4,6,0,0,3,3,8,8,4,7,4,6,6,5,5,5,3,8,8,9,7,4,6,6,5,8,5,5,8,8,9,7,4,4,4,4,8,5,8,8,8,9,9,9,9,9,9,8,5,8,8,8,9,9,9,9,9,9,8,8,8,8,8,9,9,9,10,9,9,9,8,8,8,8}'),
   (102, 9, '{2,2,2,2,2,2,2,2,0,2,2,2,2,1,2,3,3,0,2,2,2,2,3,3,3,3,3,5,2,5,5,5,3,3,3,3,5,2,5,4,3,3,3,3,3,5,5,5,5,3,3,3,7,7,5,5,5,7,7,6,7,7,7,5,5,5,7,7,7,7,7,7,5,8,5,5,7,7,7,7,7}'),
   (103, 8, '{0,0,2,2,1,1,1,1,0,2,2,2,1,1,1,1,0,2,2,2,1,1,1,1,0,0,2,2,1,1,3,1,0,0,2,4,6,6,6,1,5,0,2,4,6,6,6,6,0,0,2,6,6,6,6,6,0,2,2,6,6,7,6,6}'),
@@ -920,8 +924,7 @@ insert into bd_expansion_stage (level, size, regions) values
   (999, 10, '{2,0,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,2,1,2,2,2,2,2,2,2,2,2,2,2,2,8,2,3,2,7,7,2,4,2,8,8,5,3,6,7,7,2,4,4,8,8,5,6,6,7,4,4,4,4,8,8,8,8,6,7,7,9,9,4,8,8,9,9,7,7,7,9,9,9,8,8,9,9,9,9,9,9,9,9,8,8,8,9,9,9,9,9,9,9}'),
   (1000, 12, '{6,6,6,6,1,1,1,2,2,2,2,0,6,6,6,6,1,2,2,2,0,0,0,0,6,6,6,2,2,2,2,2,2,2,2,2,6,6,6,6,3,3,3,2,2,2,2,2,6,4,6,6,3,3,3,2,2,2,2,2,6,4,6,6,3,6,3,2,2,5,2,2,8,6,6,6,6,6,8,2,5,5,2,2,8,6,6,6,6,6,8,8,7,5,5,2,8,8,8,6,9,6,8,5,7,7,5,5,8,8,8,8,9,9,8,5,5,5,5,5,10,10,8,8,9,8,8,5,11,5,5,5,10,10,8,8,8,8,8,11,11,11,5,5}');
 
-do $$
-begin
+  -- 2. Only on the 600-level campaign, and only if this server's 101-600 match the file.
   if (select count(*) from bd_private.campaign where level between 101 and 600) <> 500
      or (select count(*) from bd_private.campaign_order where campaign = 'mixed-v2' and level between 1 and 600) <> 600 then
     raise exception 'This database is not on the 600-level campaign yet (run expansion-600.sql first); nothing changed';
@@ -930,21 +933,22 @@ begin
               where c.level <= 600 and (c.size <> x.size or c.regions <> x.regions)) then
     raise exception 'Levels 101-600 on this server differ from campaign-expansion-v1.json; nothing changed';
   end if;
-end $$;
 
-alter table bd_private.campaign drop constraint if exists campaign_level_check;
-alter table bd_private.campaign add constraint campaign_level_check check (level between 1 and 1000);
-alter table bd_private.campaign_order drop constraint if exists campaign_order_level_check;
-alter table bd_private.campaign_order add constraint campaign_order_level_check check (level between 1 and 1000);
-alter table bd_private.progress drop constraint if exists progress_last_level_check;
-alter table bd_private.progress add constraint progress_last_level_check check (last_level between 0 and 1000);
+  -- 3. Widen the caps (never narrows).
+  alter table bd_private.campaign drop constraint if exists campaign_level_check;
+  alter table bd_private.campaign add constraint campaign_level_check check (level between 1 and 1000);
+  alter table bd_private.campaign_order drop constraint if exists campaign_order_level_check;
+  alter table bd_private.campaign_order add constraint campaign_order_level_check check (level between 1 and 1000);
+  alter table bd_private.progress drop constraint if exists progress_last_level_check;
+  alter table bd_private.progress add constraint progress_last_level_check check (last_level between 0 and 1000);
 
-insert into bd_private.campaign (level, size, regions)
-select level, size, regions from bd_expansion_stage
-on conflict (level) do update set size = excluded.size, regions = excluded.regions
-  where bd_private.campaign.level > 600;
+  -- 4. Add the new boards and order entries; rows up to 600 are never updated.
+  insert into bd_private.campaign (level, size, regions)
+  select level, size, regions from bd_expansion_stage
+  on conflict (level) do update set size = excluded.size, regions = excluded.regions
+    where bd_private.campaign.level > 600;
 
-insert into bd_private.campaign_order (campaign, level, source_level, size) values
+  insert into bd_private.campaign_order (campaign, level, source_level, size) values
   ('mixed-v2', 101, 101, 11),
   ('mixed-v2', 102, 102, 9),
   ('mixed-v2', 103, 103, 8),
@@ -1845,12 +1849,10 @@ insert into bd_private.campaign_order (campaign, level, source_level, size) valu
   ('mixed-v2', 998, 998, 9),
   ('mixed-v2', 999, 999, 10),
   ('mixed-v2', 1000, 1000, 12)
-on conflict (campaign, level) do update set source_level = excluded.source_level, size = excluded.size
-  where bd_private.campaign_order.level > 600;
+  on conflict (campaign, level) do update set source_level = excluded.source_level, size = excluded.size
+    where bd_private.campaign_order.level > 600;
 
-do $$
-declare bad int;
-begin
+  -- 5. Verify; any mismatch rolls the whole thing back.
   select count(*) into bad from bd_private.campaign_order o
     left join bd_private.campaign c on c.level = o.source_level
    where o.campaign = 'mixed-v2' and (c.level is null or c.size <> o.size or (o.level > 100 and o.source_level <> o.level)
@@ -1862,6 +1864,8 @@ begin
      or (select max(level) from bd_private.campaign_order where campaign = 'mixed-v2') <> 1000 then
     raise exception 'expansion does not line up with the existing campaign; nothing changed';
   end if;
-end $$;
 
-commit;
+  drop table bd_expansion_stage;
+  raise notice 'BoucheDoku expansion applied: % levels.', 1000;
+end
+$migration$;

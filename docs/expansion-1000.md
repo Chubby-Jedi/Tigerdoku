@@ -112,7 +112,7 @@ Run these in the Supabase SQL editor, in this order. **Database first, then the 
           (select count(*) from bd_private.bk_progress_20261218) progress,
           (select count(*) from bd_private.bk_hints_20261218) hints;
    ```
-2. **Apply:** paste all of `supabase/expansion-1000.sql` and click **Run**. If it says the server's 101–600 differ or the database isn't on 600 levels, stop and send me the message. Nothing will have changed.
+2. **Apply:** paste all of `supabase/expansion-1000.sql` and click **Run**. It's a single statement (one `do` block), so it's all-or-nothing however the editor runs it. If it says the server's 101–600 differ or the database isn't on 600 levels, stop and send me the message. Nothing will have changed.
 3. **Verify.** You should see `1000 | 1000 | 1000`, then three zeros:
    ```sql
    select (select count(*) from bd_private.campaign) boards,
