@@ -52,6 +52,8 @@
       arp(sets[v % sets.length].map(i => N[i] || N[7]), 0.09, { type: "triangle", gain: 0.32, dur: 0.22 });
       tone(N[7] * 2, 0.4, 0.5, { type: "sine", gain: 0.12 }); noise(0.36, 0.25, { gain: 0.05, freq: 6000, q: 0.7 });
     },
+    // Exclusive Aurora unlock: slow, soft, shimmering (no fanfare).
+    aurora: () => { arp([N[4], N[7], N[9], N[11], N[14]], 0.22, { type: "sine", gain: 0.16, dur: 1.1, attack: 0.08 }); tone(N[7] / 2, 0, 2.2, { type: "sine", gain: 0.08, attack: 0.3 }); noise(0.4, 1.6, { gain: 0.02, freq: 9000, q: 0.4 }); },
     unlock: () => { arp([N[7], N[9], N[11], N[14]], 0.07, { type: "sine", gain: 0.25, dur: 0.3 }); noise(0.25, 0.4, { gain: 0.04, freq: 8000, q: 0.5 }); },
     milestone: (tier = 0) => {
       const root = [N[0], N[1], N[2], N[3]][tier % 4];
@@ -77,7 +79,7 @@
     },
     pop: () => noise(0, 0.08, { gain: 0.08, freq: 1800, q: 1.5 })
   };
-  const CELEBRATION = new Set(["win", "unlock", "milestone", "finale", "nova", "pop"]);
+  const CELEBRATION = new Set(["win", "unlock", "aurora", "milestone", "finale", "nova", "pop"]);
 
   function play(name, arg) {
     const p = prefs();

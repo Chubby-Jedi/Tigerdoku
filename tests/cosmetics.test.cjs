@@ -71,7 +71,7 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   // Saves exactly as the 600-level release wrote them (a 600 player's saved level is 600).
   const TOTAL = await (async () => { const q = await open(browser, fixture(0, 1)); const n = await q.evaluate(() => BoucheCosmetics.SKINS.length); await q.context().close(); return n; })();
   ok("collection has 41 faces: one every 25 levels from 0 to 1000", TOTAL === 41, TOTAL);
-  const expectSkins = { 202: 9, 599: 24, 600: 25, 1000: 41 }, expectBgs = { 202: 3, 599: 7, 600: 7, 1000: 7 };
+  const expectSkins = { 202: 9, 599: 24, 600: 25, 1000: 41 }, expectBgs = { 202: 17, 599: 17, 600: 17, 1000: 17 }   // Match the level + all 16 regular scenes (by 98); Aurora is a login reward;
   for (const [L, savedLevel] of [[202, 203], [599, 600], [600, 600], [1000, 1000]]) {
     const seed = fixture(L, savedLevel);
     p = await open(browser, seed);
@@ -127,8 +127,10 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   ok("pick Viking + Equip: equipped and stored in the cosmetics key", (await p.evaluate(k => JSON.parse(localStorage.getItem(k)).skin, COS)) === "viking");
   await p.locator("#bd-coll .bd-card", { hasText: "Wizard Bouche" }).click({ force: true });
   ok("locked Wizard can't be equipped (preview shows 'Clear Level 250', Equip disabled)", (await p.evaluate(k => JSON.parse(localStorage.getItem(k)).skin, COS)) === "viking" && /Clear Level 250 to unlock/.test(await p.textContent(".bd-detail")) && await p.isDisabled("#bd-equipbtn"));
-  await p.locator("#bd-coll .bd-card", { hasText: "Ocean" }).click();
-  await p.locator("#bd-coll .bd-check input").check();
+  await p.locator("#bd-coll .bd-bgs .bd-card", { hasText: "Ocean" }).click();
+  ok("tapping a backdrop previews it without equipping", (await p.textContent(".bd-bgdetail h3")) === "Ocean" && (await p.evaluate(k => JSON.parse(localStorage.getItem(k)).backdrop, COS)) !== "ocean");
+  await p.click("#bd-bgequip");
+  await p.locator("#bd-coll .bd-facesec .bd-check input").check();
   await p.keyboard.press("Escape");
   await p.click("#bd-tsett"); await p.waitForTimeout(150);
   await p.check("#bd-sett input[value=reduced]"); await p.check("#bd-sett input[value=off]"); await p.check("#bd-sett input[value=full]");
@@ -139,7 +141,7 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   ok("every cosmetic/sound/effects change left the campaign save byte-for-byte identical", (await raw(p, MIXED)) === m0 && (await raw(p, META)) === meta0);
   const cos = JSON.parse(await raw(p, COS));
   ok("all choices live only under " + COS, cos.random === true && cos.backdrop === "ocean" && cos.fx === "full" && cos.patterns === true && cos.sound.muted === false);
-  await p.locator("#bd-tcoll").click(); await p.locator("#bd-coll .bd-check input").uncheck(); await p.keyboard.press("Escape");
+  await p.locator("#bd-tcoll").click(); await p.locator("#bd-coll .bd-facesec .bd-check input").uncheck(); await p.keyboard.press("Escape");
   st = await S(p);
   const r0 = st.sol.find(i => !st.givens.includes(i));
   await cell(p, r0).dblclick(); await p.waitForTimeout(300);
@@ -180,7 +182,7 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   // ---------- rewards fire once ----------
   p = await open(browser, fixture(49, 50));
   await solve(p); await p.waitForTimeout(400);
-  ok("first clear of 50: Bronze celebration with Cowboy + Sunset unlock reveal", await p.evaluate(() => document.getElementById("win").classList.contains("t-bronze")) && /Cowboy Bouche/.test(await p.textContent(".bd-unlock")) && /Sunset/.test(await p.textContent(".bd-unlock")));
+  ok("first clear of 50: Bronze celebration with the Cowboy unlock reveal (no backdrop at 50 any more)", await p.evaluate(() => document.getElementById("win").classList.contains("t-bronze")) && /Cowboy Bouche/.test(await p.textContent(".bd-unlock")) && !(await p.$(".bd-bgnote")));
   ok("milestone popup still has a clear Next level button, focused", await p.isVisible("#winnext") && (await p.evaluate(() => document.activeElement.id)) === "winnext");
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "cos-milestone-50.png") });
   await p.click(".bd-equip");

@@ -143,18 +143,33 @@
 ]);
 
   // ---------- backdrops (cosmetic themes for the page background) ----------
+  // Unlock order. All 16 regular scenes are earned by Level 98. Aurora Borealis is the exclusive
+  // login reward (3 signed-in days in a row, bd-aurora.js): its level stays Infinity unless
+  // earned, so no campaign level ever unlocks it and "Match the level" never picks it.
   const BACKDROPS = [
     { id: "auto", name: "Match the level", level: 0, blurb: "Each level's own theme." },
-    { id: "sunset", name: "Sunset", level: 50, blurb: "Orange, pink and purple skies." },
-    { id: "ocean", name: "Ocean", level: 150, blurb: "Drifting bubbles and sunbeams." },
-    { id: "candy", name: "Candy", level: 250, blurb: "Sprinkles everywhere." },
-    { id: "winter", name: "Winter", level: 350, blurb: "Gentle falling snow." },
-    { id: "volcano", name: "Volcano", level: 450, blurb: "Warm glowing embers." },
-    { id: "space", name: "Deep Space", level: 550, blurb: "Twinkling stars and far galaxies." }
+    { id: "sunset", name: "Sunset", level: 3, blurb: "Orange, pink and purple skies." },
+    { id: "fireflies", name: "Firefly Hollow", level: 8, blurb: "Golden sparks between the pines." },
+    { id: "ocean", name: "Ocean", level: 13, blurb: "Drifting bubbles and sunbeams." },
+    { id: "metro", name: "Midnight Metro", level: 18, blurb: "Neon windows after the last train." },
+    { id: "candy", name: "Candy", level: 23, blurb: "Sprinkles everywhere." },
+    { id: "mesa", name: "Red Rock Run", level: 28, blurb: "Sandstone towers in copper light." },
+    { id: "winter", name: "Winter", level: 33, blurb: "Gentle falling snow." },
+    { id: "sakura", name: "Sakura Mirror", level: 38, blurb: "Petals over a moonlit lake." },
+    { id: "volcano", name: "Volcano", level: 43, blurb: "Warm glowing embers." },
+    { id: "prismcave", name: "Crystal Grotto", level: 48, blurb: "Amethyst spires in blue mist." },
+    { id: "space", name: "Deep Space", level: 53, blurb: "Twinkling stars and far galaxies." },
+    { id: "lanterns", name: "Lantern Festival", level: 58, blurb: "Paper lights above the rooftops." },
+    { id: "aurora", name: "Polar Lights", level: 68, blurb: "Emerald ribbons across the peaks." },
+    { id: "jellies", name: "Jellyfish Drift", level: 78, blurb: "Luminous bells in midnight water." },
+    { id: "balloons", name: "Cloud Parade", level: 88, blurb: "Striped balloons on a violet dawn." },
+    { id: "clocktower", name: "Clockwork City", level: 98, blurb: "Brass clock faces under a starry sky." },
+    { id: "borealis", name: "Aurora Borealis", level: Infinity, exclusive: true,
+      blurb: "Three days in a row under the northern lights.", lockText: "Sign in 3 days in a row to unlock" }
   ];
 
   // ---------- preferences (separate key; never the campaign save) ----------
-  const DEFAULTS = { v: 1, skin: "original", random: false, backdrop: "auto", fx: null, patterns: false,
+  const DEFAULTS = { v: 1, skin: "original", random: false, backdrop: "auto", bgRandom: false, fx: null, patterns: false,
                      sound: { muted: false, volume: 0.55, sfx: true, music: true }, seen: [], greeted: false };
   function load() {
     let raw = {};

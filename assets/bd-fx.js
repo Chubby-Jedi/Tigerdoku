@@ -106,7 +106,8 @@
     let el = null, cur = "";
     function build() {
       el = document.createElement("div"); el.id = "bd-ambient"; el.setAttribute("aria-hidden", "true");
-      el.innerHTML = '<div class="bd-glow a"></div><div class="bd-glow b"></div><div class="bd-floor"></div>';
+      // .bd-scenefx: three empty layers each illustrated scene animates in CSS (bd-scenes.css).
+      el.innerHTML = '<div class="bd-glow a"></div><div class="bd-glow b"></div><div class="bd-floor"></div><div class="bd-scenefx"><b></b><b></b><b></b></div>';
       for (let k = 0; k < 22; k++) {
         const p = document.createElement("i");
         p.style.cssText = `--x:${rnd(0, 100).toFixed(1)}%;--y:${rnd(0, 100).toFixed(1)}%;--d:${rnd(9, 22).toFixed(1)}s;--dl:-${rnd(0, 22).toFixed(1)}s;--s:${rnd(0.5, 1.5).toFixed(2)};--sw:${rnd(-30, 30).toFixed(0)}px`;
@@ -114,10 +115,25 @@
       }
       document.body.prepend(el);
     }
+    // Random unlocked backdrop: a new earned scene for each puzzle, never the same one twice in a
+    // row, never a locked one (so Aurora Borealis only once it's earned).
+    let rndKey = null, rndId = null;
+    function randomScene() {
+      const pool = C.BACKDROPS.filter(x => x.id !== "auto" && C.isEarned(x, S.last));
+      if (!pool.length) return null;
+      if (rndKey === S.level && pool.some(x => x.id === rndId)) return rndId;
+      const opts = pool.length > 1 ? pool.filter(x => x.id !== rndId) : pool;
+      rndKey = S.level; rndId = pick(opts).id;
+      return rndId;
+    }
+    function chosen() {
+      if (C.prefs.bgRandom) return randomScene();
+      const bd = C.prefs.backdrop;
+      return bd && bd !== "auto" && C.isEarned(C.BACKDROPS.find(x => x.id === bd) || { level: Infinity }, S.last) ? bd : null;
+    }
     function update() {
       if (!el) build();
-      const bd = C.prefs.backdrop;
-      const want = bd && bd !== "auto" && C.isEarned(C.BACKDROPS.find(x => x.id === bd) || { level: 1e9 }, S.last) ? bd : (THEMES[S.theme] || "peach");
+      const want = chosen() || THEMES[S.theme] || "peach";     // "Match the level" uses the level themes only
       if (want === cur) return;
       // Crossfade: the outgoing glow fades while the new one comes in.
       const [a, b] = el.querySelectorAll(".bd-glow");
@@ -126,7 +142,7 @@
       (showB ? b : a).classList.add("on"); (showB ? a : b).classList.remove("on");
       el.dataset.t = want; cur = want;
     }
-    return { update };
+    return { update, current: () => cur };
   })();
 
   // ---------- board decorations ----------
@@ -401,8 +417,20 @@
     for (let k = 0; k < Math.min(5, Math.max(3, S.n >> 1)); k++) { const p = C.preview(sk, 34); p.style.animationDelay = k * 90 + "ms"; parade.append(p); }
     parade.hidden = owner !== "ordinary";
     flair.after(parade);
+    // A new backdrop on its own is a small note: heads stay the headline reward.
+    if (bgs.length && !sk2) {
+      const note = document.createElement("div"); note.className = "bd-x bd-bgnote";
+      const sw = document.createElement("span"); sw.className = "bd-swatch"; sw.dataset.t = bgs[0].id; sw.setAttribute("aria-hidden", "true");
+      const txt = document.createElement("span"); txt.textContent = "New backdrop: " + bgs.map(x => x.name).join(" + ");
+      const eq = document.createElement("button"); eq.type = "button"; eq.className = "bd-bgnote-eq"; eq.textContent = "Use it";
+      eq.setAttribute("aria-label", "Use the " + bgs[0].name + " backdrop");
+      eq.onclick = () => { C.set({ backdrop: bgs[0].id, bgRandom: false }); eq.textContent = "In use ✓"; eq.disabled = true; A.play("pop"); };
+      note.append(sw, txt, eq);
+      parade.after(note);
+      markSeen(bgs.map(x => x.id));
+    }
     // Rewards earned by THIS fresh clear: always shown, with Equip now.
-    if (newly.length) {
+    if (sk2) {
       const box = document.createElement("div"); box.className = "bd-x bd-unlock";
       if (sk2) box.classList.add("bd-newface");
       if (sk2 && owner === "milestone") box.classList.add("bd-compact");          // the trophy leads; the face rides along
@@ -592,7 +620,7 @@
   const handlers = {
     boot(d) { S.LAST = d.LAST || 1000; S.last = d.last | 0; applyMode(); startIdle(); },
     progress(d) { const prev = S.last; S.last = d.last | 0; S.LAST = d.LAST || S.LAST; if (S.last !== prev) ambient.update(); if (window.BoucheUI) BoucheUI.progress(d); },
-    view(d) { S.view = d.view; if (d.view !== "game" && finaleDlg && finaleDlg.open) finaleDlg.close(); },
+    view(d) { S.view = d.view; if (d.view !== "game" && finaleDlg && finaleDlg.open) finaleDlg.close(); if (window.BoucheUI && BoucheUI.view) BoucheUI.view(d); },
     board(d) {
       Object.assign(S, { level: d.level, theme: d.theme, n: d.n, g: d.g, buttons: d.buttons, grid: d.grid, done: d.done, combo: 0 });
       pending = []; cheerPending = false;
@@ -632,7 +660,9 @@
 
   C.onChange(() => { applyMode(); dressAll(); });
   if (RM.addEventListener) RM.addEventListener("change", applyMode);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) fxc.clear(); });
+  // Hidden tab: clear particles and freeze every ambient animation until it's visible again.
+  const syncHidden = () => { document.documentElement.classList.toggle("bd-hidden", document.hidden); if (document.hidden) fxc.clear(); };
+  document.addEventListener("visibilitychange", syncHidden); syncHidden();
 
-  window.BoucheFX = { particles: () => fxc.count(), emit, finale, finaleTier, announce, stopFinale, state: S, burst: fxc.burst, rain: fxc.rain, mode, applyMode, markSeen, currentSkin, TIERS, trophySVG, dressAll };
+  window.BoucheFX = { particles: () => fxc.count(), emit, finale, finaleTier, announce, stopFinale, state: S, scene: () => ambient.current(), burst: fxc.burst, rain: fxc.rain, mode, applyMode, markSeen, currentSkin, TIERS, trophySVG, dressAll };
 })();

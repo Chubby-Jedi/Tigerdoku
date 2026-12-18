@@ -1,0 +1,197 @@
+/* BoucheDoku illustrated backdrops: the 11 SVG scenes (assets/scenes/), their per-scene ambient
+   effects, the Northern Lights streak tracker, the Aurora celebration and the Backdrops section of
+   the Collection. Everything here sits behind the board (#bd-ambient is fixed at z-index 0 with
+   pointer-events: none) or inside dialogs: nothing touches the puzzle cells or grid lines.
+   Motion: html[data-fx] full = everything, reduced = still scenes (only the aurora curtains stay,
+   unmoving), off = no ambient layer at all. html.bd-hidden (hidden tab) freezes it all. */
+
+/* ---------- scene art (from the backdrop pack) ---------- */
+#bd-ambient .bd-glow[data-t="fireflies"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/fireflies.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="fireflies"] { background:url("scenes/fireflies.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="fireflies"] > i { --kind:bd-rise; --o:.42; background:#ffd970; width:calc(4px * var(--s)); height:calc(4px * var(--s)); top:104%; }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="fireflies"] {background-size:cover; background-position:right center;} }
+#bd-ambient .bd-glow[data-t="metro"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/metro.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="metro"] { background:url("scenes/metro.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="metro"] > i { --kind:bd-twinkle-a; --o:.42; background:#ff5ec4; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="metro"] {background-size:cover; background-position:right center;} }
+#bd-ambient .bd-glow[data-t="mesa"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/mesa.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="mesa"] { background:url("scenes/mesa.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="mesa"] > i { --kind:bd-drift; --o:.42; background:#ffc674; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="mesa"] {background-size:cover; background-position:right center;} }
+#bd-ambient .bd-glow[data-t="sakura"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/sakura.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="sakura"] { background:url("scenes/sakura.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="sakura"] > i { --kind:bd-fall; --o:.42; background:#ffb1ce; width:calc(4px * var(--s)); height:calc(4px * var(--s)); top:-4%;border-radius:80% 0; width:9px;height:6px; }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="sakura"] {background-size:cover; background-position:right center;} }
+#bd-ambient .bd-glow[data-t="prismcave"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/prismcave.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="prismcave"] { background:url("scenes/prismcave.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="prismcave"] > i { --kind:bd-twinkle-a; --o:.42; background:#83ceff; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="prismcave"] {background-size:cover; background-position:left center;} }
+#bd-ambient .bd-glow[data-t="lanterns"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/lanterns.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="lanterns"] { background:url("scenes/lanterns.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="lanterns"] > i { --kind:bd-rise; --o:.42; background:#ffb841; width:calc(4px * var(--s)); height:calc(4px * var(--s)); top:104%; }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="lanterns"] {background-size:cover; background-position:right center;} }
+#bd-ambient .bd-glow[data-t="aurora"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/aurora.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="aurora"] { background:url("scenes/aurora.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="aurora"] > i { --kind:bd-twinkle-a; --o:.42; background:#55ffb5; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="aurora"] {background-size:cover; background-position:left center;} }
+#bd-ambient .bd-glow[data-t="jellies"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/jellies.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="jellies"] { background:url("scenes/jellies.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="jellies"] > i { --kind:bd-rise; --o:.42; background:#54e9ff; width:calc(4px * var(--s)); height:calc(4px * var(--s)); top:104%; }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="jellies"] {background-size:cover; background-position:left center;} }
+#bd-ambient .bd-glow[data-t="balloons"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/balloons.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="balloons"] { background:url("scenes/balloons.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="balloons"] > i { --kind:bd-drift; --o:.42; background:#ffd897; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="balloons"] {background-size:cover; background-position:left center;} }
+#bd-ambient .bd-glow[data-t="clocktower"] { inset:0; background:linear-gradient(#090c1766,#080c166e),url("scenes/clocktower.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="clocktower"] { background:url("scenes/clocktower.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="clocktower"] > i { --kind:bd-twinkle-a; --o:.42; background:#ffc765; width:calc(4px * var(--s)); height:calc(4px * var(--s));  }
+@media(max-aspect-ratio:1/1){ #bd-ambient .bd-glow[data-t="clocktower"] {background-size:cover; background-position:left center;} }
+#bd-ambient .bd-glow[data-t="borealis"] { inset:0; background:linear-gradient(#070a2066,#05091acc 65%,#040b1833),url("scenes/borealis.svg") center/100% 100% no-repeat; }
+.bd-swatch[data-t="borealis"] { background:url("scenes/borealis.svg") center/100% 100% no-repeat; }
+#bd-ambient[data-t="borealis"] > i { --kind:bd-twinkle-a; --o:.55; width:3px;height:3px;background:#cafff7; }
+html[data-fx="full"] #bd-ambient .bd-glow.on[data-t="borealis"] {animation:bd-north 24s ease-in-out alternate infinite;}
+@keyframes bd-north {from{transform:scale(1)}to{transform:scale(1.045) translateX(-1%)}}
+@media(max-aspect-ratio:1/1){#bd-ambient .bd-glow[data-t="borealis"]{background-size:cover;background-position:82% center}}
+@media(prefers-reduced-motion:reduce){html[data-fx] #bd-ambient .bd-glow.on[data-t="borealis"]{animation:none}}
+
+/* ---------- per-scene ambient layers ---------- */
+#bd-ambient .bd-scenefx { position: absolute; inset: 0; pointer-events: none; }
+#bd-ambient .bd-scenefx b { position: absolute; display: none; pointer-events: none; will-change: transform, opacity; }
+html.bd-hidden #bd-ambient, html.bd-hidden #bd-ambient * { animation-play-state: paused !important; }
+html[data-fx="reduced"] #bd-ambient .bd-scenefx b { animation: none !important; }
+html[data-fx="reduced"] #bd-ambient:not([data-t="borealis"]):not([data-t="aurora"]) .bd-scenefx b { display: none !important; }
+html:has(dialog[open]) #bd-ambient .bd-scenefx b { animation-play-state: paused; }
+@keyframes bd-sc-pulse { 0%, 100% { opacity: .35; transform: scale(.94); } 50% { opacity: .85; transform: scale(1.06); } }
+@keyframes bd-sc-sway { 0% { transform: translateX(-3%) skewX(-6deg); } 100% { transform: translateX(3%) skewX(6deg); } }
+@keyframes bd-sc-drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@keyframes bd-sc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5vh); } }
+
+/* Firefly Hollow: glowing fireflies that blink as they rise, soft glows in the grass */
+#bd-ambient[data-t="fireflies"] > i { box-shadow: 0 0 8px 3px #ffd97077; }
+#bd-ambient[data-t="fireflies"] .bd-scenefx b { display: block; width: 26vmax; height: 12vmax; bottom: -4vmax; border-radius: 50%; background: radial-gradient(closest-side, #ffe58a40, transparent); animation: bd-sc-pulse 7s ease-in-out infinite; }
+#bd-ambient[data-t="fireflies"] .bd-scenefx b:nth-child(1) { left: 6%; }
+#bd-ambient[data-t="fireflies"] .bd-scenefx b:nth-child(2) { left: 42%; animation-delay: -2.4s; }
+#bd-ambient[data-t="fireflies"] .bd-scenefx b:nth-child(3) { left: 74%; animation-delay: -4.6s; }
+
+/* Midnight Metro: a train of light passing low, a flickering neon glow */
+#bd-ambient[data-t="metro"] .bd-scenefx b:nth-child(1) { display: block; left: 0; bottom: 17%; width: 34vw; height: 1.6vh; border-radius: 99px; background: linear-gradient(90deg, transparent, #ff5ec4aa 30%, #6ef2ffcc 70%, transparent); filter: blur(.5px); animation: bd-metro 15s linear infinite; }
+@keyframes bd-metro { 0% { transform: translateX(-40vw); opacity: 0; } 5% { opacity: .9; } 30% { transform: translateX(110vw); opacity: .9; } 31%, 100% { transform: translateX(110vw); opacity: 0; } }
+#bd-ambient[data-t="metro"] .bd-scenefx b:nth-child(2) { display: block; right: 8%; top: 22%; width: 22vmax; height: 22vmax; border-radius: 50%; background: radial-gradient(closest-side, #ff5ec430, transparent); animation: bd-flicker 6s steps(1) infinite; }
+@keyframes bd-flicker { 0%, 100% { opacity: .8; } 41% { opacity: .3; } 43% { opacity: .85; } 47% { opacity: .4; } 49% { opacity: .9; } }
+
+/* Red Rock Run: the sun breathes, heat shimmer along the horizon */
+#bd-ambient[data-t="mesa"] .bd-scenefx b:nth-child(1) { display: block; left: calc(82% - 18vmax); top: calc(46% - 18vmax); width: 36vmax; height: 36vmax; border-radius: 50%; background: radial-gradient(closest-side, #ffd27a55, transparent); animation: bd-sc-pulse 9s ease-in-out infinite; }
+#bd-ambient[data-t="mesa"] .bd-scenefx b:nth-child(2) { display: block; left: -5%; right: -5%; top: 62%; height: 9vh; background: repeating-linear-gradient(0deg, #ffffff10 0 2px, transparent 2px 7px); animation: bd-sc-sway 4.5s ease-in-out infinite alternate; opacity: .55; }
+
+/* Sakura Mirror: the moon glows, its reflection ripples on the lake */
+#bd-ambient[data-t="sakura"] > i { animation-name: bd-petal; }
+@keyframes bd-petal { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: .55; } 50% { transform: translate(calc(var(--sw) * 2), 55vh) rotate(200deg); } 90% { opacity: .55; } 100% { transform: translate(var(--sw), 118vh) rotate(420deg); opacity: 0; } }
+#bd-ambient[data-t="sakura"] .bd-scenefx b:nth-child(1) { display: block; left: calc(15.6% - 16vmax); top: calc(37% - 16vmax); width: 32vmax; height: 32vmax; border-radius: 50%; background: radial-gradient(closest-side, #ffe4e04a, transparent); animation: bd-sc-pulse 8s ease-in-out infinite; }
+#bd-ambient[data-t="sakura"] .bd-scenefx b:nth-child(2) { display: block; left: 4%; width: 24%; bottom: 6%; height: 18%; background: repeating-linear-gradient(0deg, #ffe4e02e 0 2px, transparent 2px 9px); -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); animation: bd-sc-sway 3.6s ease-in-out infinite alternate; }
+
+/* Crystal Grotto: crystals glint in turn, mist drifts along the floor */
+#bd-ambient[data-t="prismcave"] .bd-scenefx b:nth-child(-n+2) { display: block; width: 30vmax; height: 30vmax; border-radius: 50%; background: radial-gradient(closest-side, #a98bff44, #83ceff18 60%, transparent); animation: bd-sc-pulse 6s ease-in-out infinite; }
+#bd-ambient[data-t="prismcave"] .bd-scenefx b:nth-child(1) { left: calc(12% - 15vmax); top: calc(72% - 15vmax); }
+#bd-ambient[data-t="prismcave"] .bd-scenefx b:nth-child(2) { left: calc(90% - 15vmax); top: calc(70% - 15vmax); animation-delay: -3s; }
+#bd-ambient[data-t="prismcave"] .bd-scenefx b:nth-child(3) { display: block; left: -20%; width: 140%; bottom: -2%; height: 22%; background: radial-gradient(ellipse at 30% 60%, #83ceff26, transparent 60%), radial-gradient(ellipse at 75% 50%, #a98bff22, transparent 60%); animation: bd-sc-sway 14s ease-in-out infinite alternate; }
+
+/* Lantern Festival: little paper lanterns float up, the rooftops glow */
+#bd-ambient[data-t="lanterns"] > i { width: calc(7px * var(--s)); height: calc(9px * var(--s)); border-radius: 40% 40% 30% 30%; background: linear-gradient(#ffd27a, #ff8a2b); box-shadow: 0 0 10px 3px #ffb84166; --o: .6; animation-duration: calc(var(--d) * 1.8); }
+#bd-ambient[data-t="lanterns"] .bd-scenefx b:nth-child(1) { display: block; left: -10%; right: -10%; bottom: -6vh; height: 30vh; background: radial-gradient(ellipse at 50% 100%, #ffb84140, transparent 70%); animation: bd-sc-pulse 7s ease-in-out infinite; }
+
+/* Polar Lights: two soft ribbons that sway (calmer than the exclusive Aurora Borealis) */
+#bd-ambient[data-t="aurora"] .bd-scenefx b:nth-child(-n+2) { display: block; left: -15%; width: 130%; top: 6%; height: 40%; background: radial-gradient(ellipse 50% 40% at 50% 55%, #55ffb540, transparent 70%); animation: bd-sc-sway 16s ease-in-out infinite alternate; }
+#bd-ambient[data-t="aurora"] .bd-scenefx b:nth-child(2) { top: 14%; background: radial-gradient(ellipse 40% 30% at 40% 50%, #6ef2ff2e, transparent 70%); animation-duration: 21s; animation-direction: alternate-reverse; }
+
+/* Jellyfish Drift: the jellyfish glows bob, light ripples down from the surface */
+#bd-ambient[data-t="jellies"] > i { border: 1px solid #b6f6ffaa; background: radial-gradient(circle at 30% 30%, #ffffff55, transparent 55%); --o: .5; }
+#bd-ambient[data-t="jellies"] .bd-scenefx b:nth-child(-n+2) { display: block; width: 28vmax; height: 28vmax; border-radius: 50%; background: radial-gradient(closest-side, #54e9ff33, transparent); animation: bd-sc-bob 8s ease-in-out infinite; }
+#bd-ambient[data-t="jellies"] .bd-scenefx b:nth-child(1) { left: calc(11.7% - 14vmax); top: calc(44% - 14vmax); }
+#bd-ambient[data-t="jellies"] .bd-scenefx b:nth-child(2) { left: calc(80% - 14vmax); top: calc(40% - 14vmax); animation-delay: -4s; animation-duration: 10s; }
+#bd-ambient[data-t="jellies"] .bd-scenefx b:nth-child(3) { display: block; left: -10%; width: 120%; top: 0; height: 55%; background: repeating-linear-gradient(100deg, #b6f6ff10 0 3vw, transparent 3vw 9vw); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: bd-sc-sway 11s ease-in-out infinite alternate; }
+
+/* Cloud Parade: soft clouds drift across */
+#bd-ambient[data-t="balloons"] .bd-scenefx b { display: block; width: 30vw; height: 9vw; border-radius: 50%; background: radial-gradient(closest-side, #ffffff2e, transparent); animation: bd-sc-drift 70s linear infinite; }
+#bd-ambient[data-t="balloons"] .bd-scenefx b:nth-child(1) { top: 12%; }
+#bd-ambient[data-t="balloons"] .bd-scenefx b:nth-child(2) { top: 30%; animation-duration: 95s; animation-delay: -40s; width: 22vw; }
+#bd-ambient[data-t="balloons"] .bd-scenefx b:nth-child(3) { top: 55%; animation-duration: 120s; animation-delay: -80s; width: 38vw; opacity: .7; }
+
+/* Clockwork City: a shooting star now and then, the city's warm glow */
+#bd-ambient[data-t="clocktower"] .bd-scenefx b:nth-child(1) { display: block; top: 10%; left: 10%; width: 16vw; height: 2px; background: linear-gradient(90deg, transparent, #fff6d8); transform-origin: right center; animation: bd-shoot 13s ease-in infinite; }
+@keyframes bd-shoot { 0%, 86% { transform: translate(0, 0) rotate(18deg) scaleX(0); opacity: 0; } 88% { opacity: 1; } 96% { transform: translate(40vw, 14vw) rotate(18deg) scaleX(1); opacity: 0; } 100% { opacity: 0; } }
+#bd-ambient[data-t="clocktower"] .bd-scenefx b:nth-child(2) { display: block; left: -10%; right: -10%; bottom: -8vh; height: 32vh; background: radial-gradient(ellipse at 50% 100%, #ffc76536, transparent 70%); animation: bd-sc-pulse 10s ease-in-out infinite; }
+
+/* Aurora Borealis (exclusive): three layered curtains of light that ripple, stretch and shift
+   colour, over the scene's own slow breathing. Transform/opacity only, so it stays cheap. */
+#bd-ambient[data-t="borealis"] .bd-scenefx b { display: block; left: -25%; width: 150%; top: -4%; height: 62%; mix-blend-mode: screen; transform-origin: 50% 0;
+  -webkit-mask: linear-gradient(#000 0 45%, transparent); mask: linear-gradient(#000 0 45%, transparent); }
+#bd-ambient[data-t="borealis"] .bd-scenefx b:nth-child(1) { background: radial-gradient(ellipse 34% 55% at 30% 45%, #43ffb066, transparent 70%), radial-gradient(ellipse 30% 50% at 68% 40%, #3fe7d055, transparent 70%); animation: bd-curtain-a 19s ease-in-out infinite alternate; }
+#bd-ambient[data-t="borealis"] .bd-scenefx b:nth-child(2) { background: radial-gradient(ellipse 26% 60% at 48% 38%, #5fd2ff4d, transparent 70%), radial-gradient(ellipse 22% 45% at 82% 52%, #b46bff40, transparent 70%); animation: bd-curtain-b 27s ease-in-out infinite alternate; }
+#bd-ambient[data-t="borealis"] .bd-scenefx b:nth-child(3) { background: repeating-linear-gradient(96deg, #9effd61f 0 .6vw, transparent .6vw 2.4vw); -webkit-mask: radial-gradient(ellipse 60% 70% at 45% 25%, #000, transparent 75%); mask: radial-gradient(ellipse 60% 70% at 45% 25%, #000, transparent 75%); animation: bd-curtain-c 13s ease-in-out infinite alternate; }
+@keyframes bd-curtain-a { 0% { transform: translateX(-4%) skewX(-10deg) scaleY(.92); opacity: .65; } 50% { opacity: 1; } 100% { transform: translateX(5%) skewX(8deg) scaleY(1.1); opacity: .75; } }
+@keyframes bd-curtain-b { 0% { transform: translateX(6%) skewX(12deg) scaleY(1.05); opacity: .45; } 50% { opacity: .95; } 100% { transform: translateX(-6%) skewX(-6deg) scaleY(.9); opacity: .6; } }
+@keyframes bd-curtain-c { 0% { transform: translateX(-2%) skewX(-4deg); opacity: .4; } 100% { transform: translateX(3%) skewX(5deg); opacity: .8; } }
+html[data-fx="reduced"] #bd-ambient[data-t="borealis"] .bd-scenefx b { opacity: .7; }
+html[data-fx="reduced"] #bd-ambient[data-t="aurora"] .bd-scenefx b { opacity: .7; }
+
+/* ---------- Collection: Backdrops ---------- */
+.bd-sec { position: relative; }
+#bd-coll .bd-detail { top: var(--bd-phead-h, 0px); }
+.bd-bgs .bd-swatch { width: 100%; max-width: 112px; height: auto; aspect-ratio: 12 / 7; }
+.bd-bgs .bd-card { padding-top: 10px; }
+.bd-bgs .bd-card.locked .bd-swatch { filter: grayscale(.75) brightness(.6); }
+.bd-bgdetail .bd-bgbig { position: relative; flex: none; width: 168px; height: auto; aspect-ratio: 12 / 7; border-radius: 12px; box-shadow: 0 8px 20px #0008; }
+.bd-bgdetail.locked .bd-bgbig { filter: grayscale(.7) brightness(.6); }
+.bd-bgdetail .bd-bgbig .bd-lock { top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 26px; filter: none; }
+.bd-excl { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(90deg, #43ffb0, #5fd2ff, #b46bff); color: #06131a; font: 900 10px/1.6 system-ui, sans-serif; letter-spacing: .08em; vertical-align: 1px; }
+.bd-card .bd-excl { position: absolute; top: 6px; left: 6px; margin: 0; }
+.bd-card.excl { border-color: #5fd2ff55; background: linear-gradient(160deg, #10303a66, #ffffff06); }
+.bd-card.excl.sel { border-color: #ffd84a; }
+.bd-bgrandom { margin-top: 12px; }
+@media (max-width: 520px) { .bd-bgdetail .bd-bgbig { width: 120px; } }
+
+/* ---------- Northern Lights streak tracker ---------- */
+.bd-streakhost { margin-top: 12px; }
+.bd-streak { margin: 10px 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #5fd2ff3d; background: linear-gradient(135deg, #0b2a3399, #1a1440aa); color: #eafcff; }
+.bd-streak-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.bd-streak-h strong { font: 900 13px/1.2 system-ui, sans-serif; letter-spacing: .14em; background: linear-gradient(90deg, #43ffb0, #5fd2ff, #c8a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bd-streak-h span { font-size: 12px; color: #a9d6e0; }
+.bd-streak-days { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bd-streak-days li { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 5px 4px; border-radius: 999px; border: 1px solid #ffffff22; background: #ffffff0a; font-size: 12px; font-weight: 800; color: #b9c7cc; white-space: nowrap; }
+.bd-streak-days li.on { border-color: #43ffb0aa; background: linear-gradient(90deg, #43ffb033, #5fd2ff33); color: #eafff6; box-shadow: 0 0 12px #43ffb033; }
+.bd-streak-days li i { font-style: normal; color: #43ffb0; }
+.bd-streak-m { margin: 8px 0 0; font-size: 13px; color: #d6eef4; }
+.bd-streak.done { display: flex; align-items: center; gap: 10px; padding: 7px 10px; }
+.bd-streak.done .bd-swatch { flex: none; width: 46px; height: 27px; border-radius: 7px; }
+.bd-streak-done { font-size: 12.5px; font-weight: 750; color: #c9f7e7; }
+
+/* ---------- small backdrop note in the win popup ---------- */
+.win .bd-bgnote { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -2px 0 12px; font-size: 13px; color: var(--muted, #c9c6b8); flex-wrap: wrap; }
+.win .bd-bgnote .bd-swatch { width: 38px; height: 22px; border-radius: 6px; flex: none; }
+.win .bd-bgnote-eq { min-height: 28px !important; padding: 3px 10px !important; font-size: 12px !important; border-radius: 999px; border: 1px solid #ffffff33; background: #ffffff10; color: inherit; }
+
+/* ---------- one-time Aurora celebration ---------- */
+.bd-aurora-cele { position: fixed; width: min(440px, calc(100vw - 24px)); max-height: calc(100svh - 24px); overflow: hidden auto; padding: 26px 22px 22px; border: 1px solid #5fd2ff55; border-radius: 22px; text-align: center; color: #f2fdff;
+  background: radial-gradient(ellipse at 50% 0, #123e4f, #070b1f 70%); box-shadow: 0 0 0 1px #43ffb022, 0 30px 80px #000c, 0 0 60px #43ffb033; isolation: isolate; }
+.bd-aurora-cele::backdrop { background: #02040cc4; backdrop-filter: blur(3px); }
+.bd-ac-sky { position: absolute; inset: 0 0 45% 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bd-ac-sky i { position: absolute; left: -30%; width: 160%; top: -20%; height: 100%; mix-blend-mode: screen; transform-origin: 50% 0; }
+.bd-ac-sky i:nth-child(1) { background: radial-gradient(ellipse 35% 50% at 35% 50%, #43ffb077, transparent 70%); }
+.bd-ac-sky i:nth-child(2) { background: radial-gradient(ellipse 28% 55% at 62% 45%, #5fd2ff66, transparent 70%); }
+.bd-ac-sky i:nth-child(3) { background: radial-gradient(ellipse 24% 45% at 80% 55%, #b46bff55, transparent 70%); }
+html:not([data-fx="off"]) .bd-aurora-cele[open] .bd-ac-sky i:nth-child(1) { animation: bd-curtain-a 7s ease-in-out infinite alternate; }
+html:not([data-fx="off"]) .bd-aurora-cele[open] .bd-ac-sky i:nth-child(2) { animation: bd-curtain-b 9s ease-in-out infinite alternate; }
+html:not([data-fx="off"]) .bd-aurora-cele[open] .bd-ac-sky i:nth-child(3) { animation: bd-curtain-a 11s ease-in-out infinite alternate-reverse; }
+html[data-fx="reduced"] .bd-aurora-cele .bd-ac-sky i { animation: none !important; }
+.bd-ac-k { margin: 0 0 4px; font: 900 12.5px/1.3 system-ui, sans-serif; letter-spacing: .16em; color: #9effd6; }
+.bd-ac-h { margin: 0 0 14px; font-size: clamp(26px, 7vw, 34px); letter-spacing: .06em; line-height: 1.05; background: linear-gradient(90deg, #43ffb0, #9fe8ff, #d6b8ff, #43ffb0); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-fx="full"] .bd-aurora-cele[open] .bd-ac-h { animation: bd-goldflow 6s linear infinite; }
+.bd-ac-prev { display: block; width: 100%; height: auto; aspect-ratio: 12 / 7; margin: 0 auto 14px; border-radius: 14px; border: 1px solid #ffffff2a; box-shadow: 0 12px 30px #000a, 0 0 30px #43ffb03a; }
+html:not([data-fx="off"]) .bd-aurora-cele[open] .bd-ac-prev { animation: bd-ac-in .9s cubic-bezier(.2, 1.2, .4, 1) both; }
+html[data-fx="reduced"] .bd-aurora-cele[open] .bd-ac-prev { animation: none; }
+@keyframes bd-ac-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.bd-ac-t { margin: 0 0 18px; font-size: 15px; line-height: 1.4; color: #dff6fb; }
+.bd-ac-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.bd-ac-btns button { min-height: 44px; padding: 10px 20px; border-radius: 12px; font-weight: 850; font-size: 15px; }
+.bd-ac-eq { border: 0; background: linear-gradient(90deg, #43ffb0, #5fd2ff); color: #04201a; }
+.bd-ac-go { border: 1px solid #ffffff3a; background: #ffffff10; color: #f2fdff; }

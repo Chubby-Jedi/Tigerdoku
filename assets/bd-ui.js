@@ -82,7 +82,9 @@
     eb.onclick = () => { C.set({ skin: sk.id, random: false }); A.play("unlock"); renderCollection(sk.id); };
     info.append(eb);
     det.append(C.preview(sk, 132, !got), info);
-    body.append(det);
+    // Each section holds its own sticky preview, so the faces preview never covers the backdrops.
+    const fsec = el("section", "bd-sec bd-facesec"); fsec.setAttribute("aria-label", "Faces");
+    fsec.append(det); body.append(fsec);
     // Grid of every face, in unlock order.
     const grid = el("div", "bd-cards bd-faces"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "Faces");
     for (const f of C.SKINS) {
@@ -98,28 +100,144 @@
       b.ondblclick = () => { if (g2) { C.set({ skin: f.id, random: false }); renderCollection(f.id); } };
       grid.append(b);
     }
-    body.append(grid);
+    fsec.append(grid);
     const rl = el("label", "bd-check"); const rc = el("input"); rc.type = "checkbox"; rc.checked = !!P.random;
     rc.onchange = () => { C.set({ random: rc.checked }); renderCollection(); coll.body.querySelector(".bd-check input").focus(); };
     rl.append(rc, el("span", null, "Random unlocked face each level"));
-    body.append(rl);
-    body.append(el("h3", "bd-sub", "Backdrops"));
-    const bgs = el("div", "bd-cards bd-bgs"); bgs.setAttribute("role", "group"); bgs.setAttribute("aria-label", "Backdrops");
-    for (const bd of C.BACKDROPS) {
-      const g3 = C.isEarned(bd, last), sel = (P.backdrop || "auto") === bd.id;
-      const b = el("button", "bd-card" + (g3 ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
-      b.setAttribute("aria-pressed", sel ? "true" : "false"); if (!g3) b.setAttribute("aria-disabled", "true");
-      const sw = el("span", "bd-swatch"); sw.dataset.t = bd.id;
-      b.append(sw, el("strong", null, bd.name), el("small", null, g3 ? bd.blurb : "Clear Level " + bd.level + " to unlock"));
-      if (!g3) b.append(el("span", "bd-lock", "🔒"));
-      b.onclick = () => { if (!g3) { A.play("wrong"); return; } C.set({ backdrop: bd.id }); A.play("pop"); renderCollection(); coll.body.querySelectorAll(".bd-bgs .bd-card.sel")[0]?.focus(); };
-      bgs.append(b);
-    }
-    body.append(bgs);
+    fsec.append(rl);
+    const bsec = el("section", "bd-sec bd-bgsec"); bsec.setAttribute("aria-label", "Backdrops");
+    bsec.append(el("h3", "bd-sub", "Backdrops"));
+    renderBackdrops(bsec, last, P);
+    body.append(bsec);
     body.append(el("p", "bd-pnote", "Cosmetics are just for looks. They never change puzzles, lives, hints, scores or the leaderboard."));
     if (focusId) { const c = body.querySelector(`.bd-faces .bd-card[data-id="${focusId}"]`); if (c) c.focus({ preventScroll: false }); }
+    if (focusBg) { const c = body.querySelector(`.bd-bgs .bd-card[data-id="${focusBg}"]`) || body.querySelector(focusBg); focusBg = null; if (c && c.focus) c.focus({ preventScroll: true }); }
   }
-  function openCollection() { pick = null; renderCollection(); openDlg(coll.d, coll.body.querySelector(".bd-faces .bd-card.cur") || null); }
+
+  // ---------- Backdrops (inside the Collection) ----------
+  // Unlock order, with the exclusive login reward last. Picking a card previews it; Equip (or a
+  // double-click) uses it. Locked scenes can never be equipped, whatever the player's level.
+  let bgPick = null, focusBg = null;
+  const bdById = id => C.BACKDROPS.find(x => x.id === id);
+  const bgOrder = () => C.BACKDROPS.filter(x => !x.exclusive).sort((a, b) => a.level - b.level).concat(C.BACKDROPS.filter(x => x.exclusive));
+  const bgEquipped = (P, last) => P.bgRandom ? null : (bdById(P.backdrop) && C.isEarned(bdById(P.backdrop), last) ? P.backdrop : "auto");
+  const bgLevelText = bd => bd.exclusive ? "Exclusive login reward" : bd.level ? "Level " + bd.level + " reward" : "Default";
+  const bgLockText = bd => bd.lockText || "Clear Level " + bd.level + " to unlock";
+  function renderBackdrops(body, last, P) {
+    const eq = bgEquipped(P, last);
+    if (!bgPick || !bdById(bgPick)) bgPick = eq || "auto";
+    const bd = bdById(bgPick), got = C.isEarned(bd, last), isEq = eq === bd.id;
+    // Big preview with Equip.
+    const det = el("div", "bd-detail bd-bgdetail" + (got ? "" : " locked")); det.setAttribute("aria-live", "polite");
+    const big = el("span", "bd-swatch bd-bgbig"); big.dataset.t = bd.id; big.setAttribute("aria-hidden", "true");
+    if (!got) big.append(el("span", "bd-lock", "🔒"));
+    const info = el("div", "bd-detinfo");
+    const lv = el("p", "bd-detlv", bgLevelText(bd));
+    if (bd.exclusive) lv.prepend(el("span", "bd-excl", "EXCLUSIVE"));
+    info.append(lv, el("h3", null, bd.name), el("p", "bd-detblurb", got ? bd.blurb : bgLockText(bd)));
+    const eb = el("button", "bd-equipbtn" + (isEq ? " on" : "")); eb.type = "button"; eb.id = "bd-bgequip";
+    eb.textContent = !got ? "🔒 Locked" : isEq ? "✓ Equipped" : "Equip backdrop";
+    eb.disabled = !got || isEq;
+    eb.onclick = () => { if (!C.isEarned(bd, S.last)) return; C.set({ backdrop: bd.id, bgRandom: false }); A.play("unlock"); focusBg = "#bd-bgequip"; renderCollection(); };
+    info.append(eb);
+    det.append(big, info);
+    body.append(det);
+    // The Northern Lights streak, right where the exclusive reward lives.
+    const tr = streakCard(); if (tr) body.append(tr);
+    const grid = el("div", "bd-cards bd-bgs"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "Backdrops");
+    for (const b0 of bgOrder()) {
+      const g3 = C.isEarned(b0, last), sel = eq === b0.id;
+      const b = el("button", "bd-card" + (g3 ? "" : " locked") + (sel ? " sel" : "") + (b0.id === bgPick ? " cur" : "") + (b0.exclusive ? " excl" : "")); b.type = "button";
+      b.dataset.id = b0.id;
+      b.setAttribute("aria-pressed", b0.id === bgPick ? "true" : "false");
+      b.setAttribute("aria-label", b0.name + (b0.exclusive ? ", exclusive" : "") + (g3 ? "" : ", locked: " + bgLockText(b0)) + (sel ? ", equipped" : ""));
+      if (!g3) b.setAttribute("aria-disabled", "true");
+      const sw = el("span", "bd-swatch"); sw.dataset.t = b0.id;
+      b.append(sw, el("strong", null, b0.name), el("small", null, g3 ? (b0.exclusive ? "Exclusive" : b0.level ? "Level " + b0.level : "Default") : "🔒 " + (b0.exclusive ? bgLockText(b0) : "Level " + b0.level)));
+      if (b0.exclusive) b.append(el("span", "bd-excl", "EXCLUSIVE"));
+      b.onclick = () => { bgPick = b0.id; A.play(g3 ? "pop" : "wrong"); focusBg = b0.id; renderCollection(); };
+      b.ondblclick = () => { if (C.isEarned(b0, S.last)) { C.set({ backdrop: b0.id, bgRandom: false }); focusBg = b0.id; renderCollection(); } };
+      grid.append(b);
+    }
+    body.append(grid);
+    const rl = el("label", "bd-check bd-bgrandom"); const rc = el("input"); rc.type = "checkbox"; rc.checked = !!P.bgRandom;
+    rc.onchange = () => { C.set({ bgRandom: rc.checked }); focusBg = ".bd-bgrandom input"; renderCollection(); };
+    rl.append(rc, el("span", null, "Random unlocked backdrop each puzzle"));
+    body.append(rl);
+  }
+
+  // ---------- Northern Lights streak tracker (welcome screen + Collection) ----------
+  const STREAK_MSG = ["Sign in to begin your Northern Lights streak.", "One day down! Two more to go.",
+                      "You're almost there! Come back tomorrow.", "The Northern Lights are yours!"];
+  function streakCard() {
+    const AU = window.BoucheAurora; if (!AU) return null;
+    const cfg = window.BOUCHEDOKU_CONFIG || {};                              // no sign-in on this copy of the game: no streak
+    if (!(cfg.supabaseUrl && cfg.supabaseAnonKey)) return null;
+    const st = AU.state();
+    const box = el("div", "bd-streak" + (st.earned ? " done" : ""));
+    if (st.earned) {                                                         // collapsed once it's earned
+      const sw = el("span", "bd-swatch"); sw.dataset.t = "borealis"; sw.setAttribute("aria-hidden", "true");
+      box.append(sw, el("span", "bd-streak-done", "Northern Lights earned · Aurora Borealis is in your Collection"));
+      return box;
+    }
+    const head = el("p", "bd-streak-h"); head.append(el("strong", null, "NORTHERN LIGHTS"), el("span", null, "Exclusive Login Reward"));
+    const days = el("ol", "bd-streak-days"); days.setAttribute("aria-label", "Streak: " + st.count + " of 3 days");
+    for (let k = 1; k <= 3; k++) { const li = el("li", k <= st.count ? "on" : "", "Day " + k); if (k <= st.count) li.prepend(el("i", null, "✓")); days.append(li); }
+    const msg = !st.signedIn ? STREAK_MSG[0] : st.unavailable ? "This browser can't save your streak (storage is blocked)." : STREAK_MSG[Math.min(3, st.count)] || STREAK_MSG[1];
+    box.append(head, days, el("p", "bd-streak-m", msg));
+    return box;
+  }
+  let streakHost = null;
+  function renderStreak() {
+    if (!streakHost) return;
+    const c = streakCard();
+    streakHost.replaceChildren(...(c ? [c] : []));
+    streakHost.hidden = !c;
+  }
+
+  // ---------- one-time Aurora celebration ----------
+  // Shown once per account, when nothing else is open and no puzzle is in progress. It never
+  // equips anything by itself: Equip now does, Continue (or Esc) just closes it.
+  let cele = null, celeT = 0;
+  function maybeCelebrate(delay = 600) {
+    clearTimeout(celeT);
+    celeT = setTimeout(() => {
+      const AU = window.BoucheAurora; if (!AU || !AU.state().celebrate) return;
+      if (document.querySelector("dialog[open]") || document.hidden) return;   // tried again when they close / come back
+      if (S.view === "game" && !S.done) return;                                 // tried again after the board or back on the welcome screen
+      showCelebration();
+    }, delay);
+  }
+  function showCelebration() {
+    const AU = window.BoucheAurora;
+    if (!cele) {
+      cele = el("dialog", "bd-aurora-cele"); cele.setAttribute("aria-labelledby", "bd-ac-h"); cele.setAttribute("aria-describedby", "bd-ac-t");
+      cele.innerHTML = '<div class="bd-ac-sky" aria-hidden="true"><i></i><i></i><i></i></div>' +
+        '<p class="bd-ac-k">EXCLUSIVE BACKDROP UNLOCKED!</p><h2 id="bd-ac-h" class="bd-ac-h">AURORA BOREALIS</h2>' +
+        '<span class="bd-swatch bd-ac-prev" data-t="borealis" aria-hidden="true"></span>' +
+        '<p id="bd-ac-t" class="bd-ac-t">Three days in a row. The Northern Lights are yours!</p>' +
+        '<div class="bd-ac-btns"><button type="button" class="bd-ac-eq">Equip now</button><button type="button" class="bd-ac-go">Continue</button></div>';
+      cele.querySelector(".bd-ac-eq").onclick = () => { C.set({ backdrop: "borealis", bgRandom: false }); A.play("pop"); cele.close(); };
+      cele.querySelector(".bd-ac-go").onclick = () => cele.close();
+      cele.addEventListener("click", e => { if (e.target === cele) cele.close(); });
+      document.body.append(cele);
+    }
+    AU.markCelebrated();                       // once, even if they close the tab right away
+    cele.showModal();
+    A.play("aurora");
+    cele.querySelector(".bd-ac-eq").focus({ preventScroll: true });
+  }
+  window.addEventListener("bd-aurora-change", () => {
+    renderStreak();
+    if (coll && coll.d.open) renderCollection();
+    maybeCelebrate();
+  });
+  document.addEventListener("close", e => { if (e.target && e.target.tagName === "DIALOG" && e.target !== cele) maybeCelebrate(500); }, true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeCelebrate(); });
+  // Sticky previews stop just under the panel's own sticky header, never beneath it.
+  function headPad() { if (coll && coll.d.open) coll.d.style.setProperty("--bd-phead-h", coll.d.querySelector(".bd-phead").offsetHeight + "px"); }
+  function openCollection() { pick = null; bgPick = null; renderCollection(); openDlg(coll.d, coll.body.querySelector(".bd-faces .bd-card.cur") || null); headPad(); }
+  window.addEventListener("resize", headPad);
 
   // ---------- Settings ----------
   let sett = null;
@@ -161,7 +279,7 @@
     map.d.close();
     sel.value = String(l); sel.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  const unlockAt = new Map([...C.SKINS, ...C.BACKDROPS].filter(x => x.level).map(x => [x.level, x]));
+  const unlockAt = new Map([...C.SKINS, ...C.BACKDROPS].filter(x => x.level && Number.isFinite(x.level)).map(x => [x.level, x]));
   function renderMap() {
     if (!map) map = dialog("bd-map", "Level map");
     const { body } = map; body.replaceChildren();
@@ -238,6 +356,8 @@
     if (camp && !lobbyStrip) {
       lobbyStrip = el("div", "bd-strip");
       camp.append(lobbyStrip);
+      streakHost = el("div", "bd-streakhost"); streakHost.hidden = true;
+      camp.append(streakHost);
     }
   }
   // Go to a level through the game's own picker (its unlock rules apply), then into the game.
@@ -271,6 +391,7 @@
       if (isChamp) { const w = el("button", "bd-linkbtn gold", "👑 Watch the 600 finale"); w.type = "button"; w.onclick = () => playFinale(w, "champion"); lobbyStrip.append(w); }
       if (isNova) { const w = el("button", "bd-linkbtn gold nova", "✦ Watch the 1,000 finale"); w.type = "button"; w.onclick = () => playFinale(w, "nova"); lobbyStrip.append(w); }
     }
+    renderStreak();
   }
   // One-time "THE ADVENTURE CONTINUES!" for players who had already cleared 600 when 601+ arrived.
   let annT = 0;
@@ -300,14 +421,17 @@
         if (unseen.length) toast(`Welcome back! Your ${S.last} cleared levels already unlocked ${unseen.length} cosmetic${unseen.length === 1 ? "" : "s"}.`, { label: "Open collection", run: openCollection });
       } else if (unseen.length && !document.querySelector("dialog[open]")) {
         FX.markSeen(unseen.map(x => x.id));
-        const faces = unseen.filter(x => C.SKINS.includes(x));
-        toast(faces.length > 1 ? `${faces.length} new faces unlocked from levels you've already cleared!` : `Unlocked: ${unseen.map(x => x.name).join(", ")}`, { label: "Open collection", run: openCollection });
+        const faces = unseen.filter(x => C.SKINS.includes(x)), scenes = unseen.length - faces.length;
+        toast(faces.length > 1 ? `${faces.length} new faces unlocked from levels you've already cleared!`
+            : scenes > 1 && !faces.length ? `${scenes} new backdrops unlocked from levels you've already cleared!`
+            : `Unlocked: ${unseen.map(x => x.name).join(", ")}`, { label: "Open collection", run: openCollection });
       }
     }, 700);
   }
 
   window.BoucheUI = {
-    progress(d) { buildTools(); renderProgress(); checkUnseen(); checkAnnounce(); },
+    progress(d) { buildTools(); renderProgress(); checkUnseen(); checkAnnounce(); maybeCelebrate(); },
+    view() { maybeCelebrate(); },
     board() { renderProgress(); },
     afterWin() { renderProgress(); },
     openCollection, openSettings, openMap, playFinale, toast, goTo

@@ -364,7 +364,8 @@
     .actions button { font-size: 12px; padding: 7px 8px; gap: 4px; }
   }
 </style>
-<link rel="stylesheet" href="assets/bd-fx.css?v=4">
+<link rel="stylesheet" href="assets/bd-fx.css?v=5">
+<link rel="stylesheet" href="assets/bd-scenes.css?v=2">
 </head>
 <body data-view="welcome">
 
@@ -518,12 +519,13 @@
 <script src="leaderboard-config.js?v=2"></script>
 <script src="assets/region-palette.js?v=1"></script>
 <!-- Cosmetic layer: looks, sounds, collection. Optional: the game runs the same without it. -->
-<script src="assets/bd-cosmetics.js?v=3"></script>
+<script src="assets/bd-cosmetics.js?v=4"></script>
 <script src="assets/bd-portrait.js?v=25"></script>
-<script src="assets/bd-audio.js?v=3"></script>
+<script src="assets/bd-audio.js?v=4"></script>
 <script src="assets/bd-variety.js?v=1"></script>
-<script src="assets/bd-fx.js?v=4"></script>
-<script src="assets/bd-ui.js?v=4"></script>
+<script src="assets/bd-aurora.js?v=1"></script>
+<script src="assets/bd-fx.js?v=5"></script>
+<script src="assets/bd-ui.js?v=5"></script>
 <script>
 "use strict";
 // 1000 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
@@ -1585,6 +1587,7 @@ async function initOnline() {
 }
 
 async function onUserChange() {
+  try { window.BoucheAurora && BoucheAurora.setUser(online.user && online.user.id); } catch (e) { console.warn("aurora:", e); }
   renderAccount();
   if (!online.user && view === "game") leaveGame({ msg: "You're signed out. Your progress on this device is saved; sign in again to keep playing." });
   renderLobby();
@@ -1604,6 +1607,7 @@ async function signIn() {
 async function signOut() {
   if (!online.sb) return;
   await online.sb.auth.signOut();
+  try { window.BoucheAurora && BoucheAurora.setUser(null); } catch (e) { console.warn("aurora:", e); }
   online.user = null; online.me = null; online.meFailed = false; online.problem = {};
   if (view === "game") leaveGame({ msg: "Signed out. Your progress on this device is saved." });
   renderAccount(); renderLobby(); await refreshBoard();
@@ -1712,8 +1716,28 @@ function renderSync() {
   setSync(t);
 }
 
-async function refreshBoard() {
+// One board request at a time; a refresh asked for while one is loading runs once more after it,
+// so a nickname change or a new level is never answered with standings fetched before it.
+let boardBusy = null, boardAgain = false, boardAt = 0;
+function refreshBoard() {
+  if (boardBusy) { boardAgain = true; return boardBusy; }
+  boardBusy = (async () => {
+    do { boardAgain = false; await loadBoard(); } while (boardAgain);
+  })().finally(() => { boardBusy = null; });
+  return boardBusy;
+}
+// Light live updates: when the tab comes back into view (if the standings are over 20 s old) and
+// once a minute while the page is visible. Hidden tabs never poll.
+function liveBoard(minAge) {
+  if (!online.sb || document.hidden || Date.now() - boardAt < minAge) return;
+  refreshBoard();
+}
+document.addEventListener("visibilitychange", () => liveBoard(20000));
+setInterval(() => liveBoard(55000), 60000);
+
+async function loadBoard() {
   if (!online.sb) { renderBoard(); return; }
+  boardAt = Date.now();
   const run = R.id;
   const { data, error } = await online.sb.rpc("bd_leaderboard_run", { p_campaign: run, p_limit: BOARD_LIMIT });
   if (run !== R.id) return;                     // switched runs while loading
