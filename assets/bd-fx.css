@@ -461,3 +461,24 @@ html:not([data-fx="off"]) .bd-newface .bd-ul-face { animation: bd-legendface 1s 
   .bd-newface .bd-ul-face { --s: 84px !important; }
   .bd-unlock.bd-newface { padding: 10px 10px 12px; margin-bottom: 10px; }
 }
+
+/* ---------- Variety pass ---------- */
+/* Combo banner rides the board's top edge (above the squares, not over the next move). */
+.bd-combo { top: 0; translate: 0 -82%; max-width: 96%; overflow: visible; }
+/* Face-owned win (every 25): the new face is the focal point; no trophy, no parade. */
+.win.bd-faceowner .bd-unlock.bd-newface { margin-top: 2px; padding: 14px 12px 16px; }
+.win.bd-faceowner .bd-newface .bd-ul-h { font-size: 14px !important; }
+.win.bd-faceowner .bd-newface .bd-ul-n { font-size: 19px !important; }
+/* Milestone that also unlocks a face: the trophy leads, the face card goes compact. */
+.bd-unlock.bd-newface.bd-compact { flex-direction: row; text-align: left; gap: 10px; padding: 9px 11px; }
+.bd-unlock.bd-newface.bd-compact .bd-ul-h { flex-basis: 100%; order: -1; text-align: center; font-size: 11px !important; }
+.bd-unlock.bd-newface.bd-compact { flex-wrap: wrap; justify-content: center; }
+.bd-unlock.bd-newface.bd-compact .bd-ul-face { margin: 0; }
+.bd-unlock.bd-newface.bd-compact .bd-ul-text { flex: 1 1 120px; min-width: 0; }
+.bd-unlock.bd-newface.bd-compact .bd-ul-n { font-size: 15px !important; }
+.bd-unlock.bd-newface.bd-compact .bd-equip { margin-top: 0; }
+@media (max-width: 520px), (max-height: 760px) {
+  .win.bd-faceowner .bd-newface .bd-ul-face { --s: 112px !important; }
+  .bd-unlock.bd-newface.bd-compact .bd-ul-face { --s: 60px !important; }
+  .win.bd-milestone .bd-trophy { width: 120px; height: 120px; }
+}

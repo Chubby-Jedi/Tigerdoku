@@ -156,9 +156,10 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   st = await S(p);
   const corr = st.sol.filter(i => !st.givens.includes(i));
   await cell(p, corr[0]).dblclick(); await cell(p, corr[1]).dblclick(); await p.waitForTimeout(80);
-  ok("combo: 2 in a row shows NICE!", /NICE!/.test(await p.evaluate(() => (document.querySelector(".bd-combo") || {}).textContent || "")));
+  const b2 = await p.evaluate(() => (document.querySelector(".bd-combo") || {}).textContent || "");
+  ok("combo: 2 in a row shows a phrase (from bd-variety.js)", b2.length > 2 && !/×/.test(b2), b2);
   await cell(p, corr[2]).dblclick(); await p.waitForTimeout(80);
-  ok("combo: 3 in a row shows ON FIRE!", /ON FIRE!/.test(await p.evaluate(() => (document.querySelector(".bd-combo") || {}).textContent || "")));
+  ok("combo: 3 in a row adds no new banner (phrases come at 2, 5 and 9)", (await p.evaluate(() => [...document.querySelectorAll(".bd-combo")].map(e => e.textContent).join("|"))) === b2);
   ok("combo text is pointer-transparent", await p.evaluate(() => getComputedStyle(document.querySelector(".bd-combo")).pointerEvents === "none"));
   // Rapid clicks and a drag while the combo/particles are on screen.
   const free = wrongCells(await S(p)).slice(0, 6);

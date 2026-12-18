@@ -364,7 +364,7 @@
     .actions button { font-size: 12px; padding: 7px 8px; gap: 4px; }
   }
 </style>
-<link rel="stylesheet" href="assets/bd-fx.css?v=3">
+<link rel="stylesheet" href="assets/bd-fx.css?v=4">
 </head>
 <body data-view="welcome">
 
@@ -521,8 +521,9 @@
 <script src="assets/bd-cosmetics.js?v=3"></script>
 <script src="assets/bd-portrait.js?v=25"></script>
 <script src="assets/bd-audio.js?v=3"></script>
-<script src="assets/bd-fx.js?v=3"></script>
-<script src="assets/bd-ui.js?v=3"></script>
+<script src="assets/bd-variety.js?v=1"></script>
+<script src="assets/bd-fx.js?v=4"></script>
+<script src="assets/bd-ui.js?v=4"></script>
 <script>
 "use strict";
 // 1000 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
@@ -927,7 +928,7 @@ function act(i, v) {
     undo = undo.map(move => move.filter(([cell]) => cell !== i)).filter(move => move.length);
   } else undo.push([[i, was]]);
   hot = -1;
-  if (v === FACE_T) fx("correct", { i }); else if (v === MARK) fx("mark", { i });
+  if (v === FACE_T) fx("correct", { i, final: isSolved(tiles) }); else if (v === MARK) fx("mark", { i });
   const where = "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
   const msg = v === FACE_T ? "Bouche locked in at " + where + "." : v === MARK ? where + " marked." : where + " cleared.";
   paint(msg);

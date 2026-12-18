@@ -206,27 +206,30 @@
   function startIdle() { clearInterval(idleTimer); idleTimer = setInterval(idleTick, 4200); }
 
   // ---------- combos ----------
-  const COMBOS = { 2: "NICE!", 3: "ON FIRE!", 4: "UNSTOPPABLE!", 5: "BOUCHE MODE!" };
-  function comboText(text, tier, cls = "") {
-    if (!on()) return;
+  // Phrases come from BoucheVariety (bd-variety.js): a shuffled bag of 54 lines, shown at
+  // 2, 5 and 9 in a row, never on the placement that completes the board.
+  const V = window.BoucheVariety || null;
+  function comboText(text, tier) {
+    if (!on() || !text) return;
     const fr = $("frame"); if (!fr) return;
-    fr.querySelectorAll(".bd-combo").forEach(e => e.remove());
-    const el = document.createElement("div"); el.className = "bd-combo t" + tier + " " + cls; el.setAttribute("aria-hidden", "true");
+    fr.querySelectorAll(".bd-combo").forEach(e => e.remove());      // never two banners at once
+    const el = document.createElement("div"); el.className = "bd-combo t" + tier; el.setAttribute("aria-hidden", "true");
     el.textContent = text; fr.append(el);
+    // Long phrases on a narrow phone: shrink to fit the board width instead of spilling off screen.
+    const room = fr.clientWidth * 0.94, w = el.scrollWidth;
+    if (w > room) el.style.fontSize = Math.max(14, parseFloat(getComputedStyle(el).fontSize) * room / w) + "px";
     setTimeout(() => el.remove(), 1150);
   }
-  function onCorrect(i) {
+  function onCorrect(i, final) {
     S.combo++;
+    pulseRegion(S.g[i]);
+    if (final) return;                    // the victory owns this moment: no burst, banner or chime
     const k = S.combo, [x, y] = center(i);
     const hot = ["#ffd84a", "#fff3b0", "#ffffff", "#ffb347"];
     fxc.burst(x, y, { count: 10 + Math.min(k, 6) * 5, colors: k >= 4 ? ["#ff6b3d", "#ffd84a", "#ff3df2", "#fff"] : hot, speed: 200 + k * 25, life: 0.7, size: 3.4, g: 380 });
-    pulseRegion(S.g[i]);
-    if (k >= 2) {
-      const tier = Math.min(k, 5);
-      comboText(COMBOS[tier] + (k > 5 ? " ×" + k : ""), tier);
-      A.play("combo", tier);
-      if (tier >= 4) fxc.burst(x, y, { count: 26, colors: ["#ff3d6e", "#ffd84a", "#7df9ff"], speed: 420, life: 0.9, shape: "star", size: 5 });
-    } else A.play("correct", 0);
+    const text = V ? V.combo(k, false) : "";
+    if (text) { const tier = Math.min(k, 5); comboText(text, tier); A.play("combo", tier); }
+    else A.play("correct", 0);
   }
 
   // ---------- hearts ----------
@@ -355,44 +358,58 @@
       <text x="100" y="${label.length > 2 ? 90 : 92}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="${label.length > 2 ? 30 : 34}" fill="${b}">${label}</text>
       <path class="shine" d="M70 44l14 0-22 64-8-10Z" fill="#fff" opacity=".45"/></svg>`;
   }
+  // One celebration owner per win, in priority order: finale (handled by finale()), milestone
+  // (trophy every 50), cosmetic unlock (the new face every 25), ordinary. Every reward stays in
+  // the popup with its Equip button, but only the owner gets effects and a sound.
+  let winTimers = [];
+  const later = (fn, ms) => winTimers.push(setTimeout(fn, ms));
+  function stopWinFx() { winTimers.forEach(clearTimeout); winTimers = []; fxc.clear(); }
   function decorateWin(d) {
     const dlg = $("win"); if (!dlg) return;
+    if (!dlg._bdClose) { dlg._bdClose = true; dlg.addEventListener("close", stopWinFx); }   // dismissing clears it all
+    stopWinFx();
     // Remove last time's extras.
     dlg.querySelectorAll(".bd-x").forEach(e => e.remove());
-    dlg.classList.remove("bd-milestone", "bd-flawless"); dlg.className = dlg.className.replace(/\bt-\S+/g, "").trim();
+    dlg.classList.remove("bd-milestone", "bd-flawless", "bd-faceowner"); dlg.className = dlg.className.replace(/\bt-\S+/g, "").trim();
     const img = dlg.querySelector("img");
     const tier = d.fresh ? TIERS[d.level] : null;
+    const newly = d.fresh ? [...C.SKINS, ...C.BACKDROPS].filter(x => x.level > d.prevLast && x.level <= d.last && x.level > 0) : [];
+    const sk2 = newly.find(x => C.SKINS.includes(x)), bgs = newly.filter(x => C.BACKDROPS.includes(x));
+    const owner = tier ? "milestone" : sk2 ? "unlock" : "ordinary";
     winVariant = (winVariant + 1 + ((Math.random() * 3) | 0)) % 4;
-    if (img) { img.hidden = !!tier; img.className = on() ? "bd-tro-" + winVariant : ""; }
+    // Focal point: the tier trophy (milestone), the new face (unlock) or the usual trophy (ordinary).
+    if (img) { img.hidden = owner !== "ordinary"; img.className = on() ? "bd-tro-" + winVariant : ""; }
     const head = $("winh");
     if (tier) {
       dlg.classList.add("bd-milestone", "t-" + tier.id);
       head.insertAdjacentHTML("beforebegin", `<div class="bd-x bd-tierwrap">${trophySVG(tier, String(d.level))}<p class="bd-tier">${tier.name} celebration</p></div>`);
     }
+    if (owner === "unlock") dlg.classList.add("bd-faceowner");
+    // One caption only: skip the flair line if the unlocked face's own line says the same thing.
+    const caption = tier ? pick(tier.msg) : pick(FLAIR);
     const flair = document.createElement("p"); flair.className = "bd-x bd-flair";
-    flair.textContent = tier ? pick(tier.msg) : pick(FLAIR);
+    flair.textContent = caption;
+    flair.hidden = !!(sk2 && sk2.blurb && sk2.blurb.trim().toLowerCase() === caption.trim().toLowerCase());
     $("wintext").after(flair);
     if (d.flawless) {
       dlg.classList.add("bd-flawless");
       flair.insertAdjacentHTML("beforebegin", '<p class="bd-x bd-flaw" aria-label="Flawless: no mistakes on this board">FLAWLESS!</p>');
     }
-    // Face parade: a few Bouches dancing in the popup.
+    // Face parade on ordinary wins only.
     const parade = document.createElement("div"); parade.className = "bd-x bd-parade"; parade.setAttribute("aria-hidden", "true");
     const sk = currentSkin();
     for (let k = 0; k < Math.min(5, Math.max(3, S.n >> 1)); k++) { const p = C.preview(sk, 34); p.style.animationDelay = k * 90 + "ms"; parade.append(p); }
+    parade.hidden = owner !== "ordinary";
     flair.after(parade);
-    // Cosmetic unlock reveal: only for items unlocked by THIS fresh clear.
-    const newly = d.fresh ? [...C.SKINS, ...C.BACKDROPS].filter(x => x.level > d.prevLast && x.level <= d.last && x.level > 0) : [];
+    // Rewards earned by THIS fresh clear: always shown, with Equip now.
     if (newly.length) {
-      // NEW FACE UNLOCKED: a big look at the new face, its joke, sparkles and Equip now.
-      // "Next level" stays the focused button, so it's skippable in one press.
       const box = document.createElement("div"); box.className = "bd-x bd-unlock";
-      const sk2 = newly.find(x => C.SKINS.includes(x)), bgs = newly.filter(x => C.BACKDROPS.includes(x));
-      if (sk2) { box.classList.add("bd-newface"); parade.hidden = true; }
-      const head = document.createElement("p"); head.className = "bd-ul-h";
-      head.textContent = sk2 ? "NEW FACE UNLOCKED!" : "UNLOCKED!";
-      box.append(head);
-      if (sk2) { const pv = C.preview(sk2, 104); pv.classList.add("bd-ul-face"); box.append(pv); }
+      if (sk2) box.classList.add("bd-newface");
+      if (sk2 && owner === "milestone") box.classList.add("bd-compact");          // the trophy leads; the face rides along
+      const h = document.createElement("p"); h.className = "bd-ul-h";
+      h.textContent = sk2 ? "NEW FACE UNLOCKED!" : "UNLOCKED!";
+      box.append(h);
+      if (sk2) { const pv = C.preview(sk2, owner === "unlock" ? 132 : 72); pv.classList.add("bd-ul-face"); box.append(pv); }
       const t = document.createElement("div"); t.className = "bd-ul-text";
       const names = document.createElement("p"); names.className = "bd-ul-n"; names.textContent = (sk2 ? [sk2] : bgs).map(x => x.name).join(" + ");
       t.append(names);
@@ -405,24 +422,34 @@
         box.append(eq);
       }
       parade.after(box);
-      if (newly.some(x => x.level > 600)) box.classList.add("bd-legend");     // beyond-600 rewards: legendary frame
-      if (sk2) setTimeout(() => { const pv = box.querySelector(".bd-preview"); if (!pv || !dlg.open) return; const r = pv.getBoundingClientRect();
-        const legend = sk2.level > 600;
-        fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: legend ? 40 : 26, colors: (tier ? tier.c : []).concat(["#fff6c4", "#ffd84a", "#7df9ff"]), speed: legend ? 320 : 240, shape: "star", size: legend ? 5 : 4, g: 160, life: 1.1 }); }, 600);
+      if (newly.some(x => x.level > 600)) box.classList.add("bd-legend");
       markSeen(newly.map(x => x.id));
-      setTimeout(() => A.play("unlock"), tier ? 900 : 450);
     }
-    // Confetti + sound.
+    // Effects and sound: the owner's only.
     fxc.mount();
-    const cols = tier ? tier.c.concat(["#ffffff"]) : ["#ffd84a", "#7df9ff", "#ff7ab6", "#b6ff7a", "#ffffff", "#ffb347"];
-    if (tier) {
+    if (owner === "milestone") {
+      const cols = tier.c.concat(["#ffffff"]);
       fxc.rain(cols, 150, tier.id === "diamond" || tier.id === "electric" ? ["star", "star", "rect"] : ["rect", "rect", "circle", "star"]);
-      if (full()) [0.25, 0.5, 0.75].forEach((f, k) => setTimeout(() => fxc.rocket(innerWidth * f, cols), 300 + k * 350));
+      if (full()) [0.25, 0.5, 0.75].forEach((f, k) => later(() => fxc.rocket(innerWidth * f, cols), 300 + k * 350));
       A.play("milestone", Object.keys(TIERS).indexOf(String(d.level)));
+    } else if (owner === "unlock") {
+      const legend = sk2.level > 600;
+      later(() => { const pv = dlg.querySelector(".bd-ul-face"); if (!pv || !dlg.open) return; const r = pv.getBoundingClientRect();
+        fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: legend ? 40 : 28, colors: ["#fff6c4", "#ffd84a", "#7df9ff", "#ff9ae8"], speed: legend ? 320 : 250, shape: "star", size: legend ? 5 : 4, g: 160, life: 1.1 }); }, 600);
+      A.play("unlock");
     } else {
-      fxc.rain(cols, d.flawless ? 90 : 55);
+      // Ordinary win: one varied effect from BoucheVariety, centred on the visible trophy.
+      const cols = ["#ffd84a", "#7df9ff", "#ff7ab6", "#b6ff7a", "#ffffff", "#ffb347"];
+      requestAnimationFrame(() => {
+        if (!dlg.open) return;
+        const r = (img && !img.hidden ? img : dlg).getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (V) dlg.dataset.winfx = V.win(fxc, x, y, cols, mode());
+        else if (on()) fxc.rain(cols, d.flawless ? 90 : 55);
+      });
       A.play("win", winVariant);
     }
+    dlg.dataset.owner = owner;
     cheerPending = true;
   }
 
@@ -574,7 +601,7 @@
       if (window.BoucheUI) BoucheUI.board(d);
     },
     pointer(d) { ripple(d.e); },
-    correct(d) { pending.push(["pop", d.i]); S.combo = S.combo; onCorrect(d.i); },
+    correct(d) { pending.push(["pop", d.i]); onCorrect(d.i, !!d.final); },
     mark(d) { pending.push(["mark", d.i]); if (!d.drag) A.play("mark"); },
     wrong(d) { S.combo = 0; pending.push(["flinch"]); heartBreak(d.lives); surprised(d.i); A.play("wrong"); },
     lose() { pending.push(["droop"]); A.play("lose"); },
@@ -594,7 +621,7 @@
         S.buttons.forEach((b, i) => {
           if (!b.querySelector(":scope > .bd-face")) return;
           animFace(b, "bd-cheer", 1300, ((i % S.n) + ((i / S.n) | 0)) * 45);
-          if (full()) { const [x, y] = center(i); setTimeout(() => fxc.burst(x, y, { count: 8, colors: ["#ffd84a", "#fff"], speed: 150, life: 0.6, size: 3 }), ((i % S.n) + ((i / S.n) | 0)) * 45); }
+          if (full()) { const [x, y] = center(i); later(() => fxc.burst(x, y, { count: 8, colors: ["#ffd84a", "#fff"], speed: 150, life: 0.6, size: 3 }), ((i % S.n) + ((i / S.n) | 0)) * 45); }   // cancelled if the popup closes
         });
       }
     },
