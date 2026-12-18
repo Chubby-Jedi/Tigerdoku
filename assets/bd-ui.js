@@ -41,22 +41,61 @@
   function openDlg(d, focus) { document.querySelectorAll("dialog[open]").forEach(x => { if (x !== d) x.close(); }); d.showModal(); FX.emit("dialog"); (focus || d.querySelector("button, input, select")).focus({ preventScroll: true }); }
 
   // ---------- Collection ----------
-  let coll = null;
-  function renderCollection() {
-    if (!coll) coll = dialog("bd-coll", "Collection");
-    const { body } = coll, last = S.last, P = C.prefs;
+  // Faces that existed before the every-25-levels artwork pack: anything earned among these
+  // counts as already seen, so only genuinely new faces get a NEW badge.
+  const LEGACY = ["original", "shades", "cowboy", "pirate", "gold", "astronaut", "viking", "wizard", "hero", "neon", "robot", "royal",
+                  "diamond", "legend", "champion", "racer", "reef", "kitsune", "lunar", "bloom", "stormlord", "phoenix", "nova"];
+  function viewedSet() {
+    if (!Array.isArray(C.prefs.viewed)) C.set({ viewed: C.earned(C.SKINS, S.last).map(x => x.id).filter(id => LEGACY.includes(id)) });
+    return new Set(C.prefs.viewed);
+  }
+  const equippedId = () => { const P = C.prefs; return P.random ? null : (C.isEarned(C.skinById(P.skin), S.last) ? C.skinById(P.skin).id : "original"); };
+  let coll = null, pick = null;
+  function renderCollection(focusId) {
+    if (!coll) {
+      coll = dialog("bd-coll", "Collection");
+      coll.d.addEventListener("close", () => { C.set({ viewed: [...new Set([...viewedSet(), ...C.earned(C.SKINS, S.last).map(x => x.id)])] }); if (window.BoucheUI) renderProgress(); });
+    }
+    const { body } = coll, last = S.last, P = C.prefs, seen = viewedSet();
+    const have = C.earned(C.SKINS, last).length, eq = equippedId();
+    if (!pick || !C.SKINS.some(x => x.id === pick)) pick = eq || "original";
     body.replaceChildren();
-    const have = C.earned(C.SKINS, last).length;
-    body.append(el("p", "bd-pnote", `${have} of ${C.SKINS.length} faces unlocked. New ones arrive as you clear levels; everything you've already cleared counts.`));
-    const grid = el("div", "bd-cards"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "Faces");
-    for (const sk of C.SKINS) {
-      const got = C.isEarned(sk, last), sel = !P.random && (P.skin === sk.id || (sk.id === "original" && !C.isEarned(C.skinById(P.skin), last)));
-      const b = el("button", "bd-card" + (got ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
-      b.setAttribute("aria-pressed", sel ? "true" : "false");
-      if (!got) b.setAttribute("aria-disabled", "true");
-      b.append(C.preview(sk, 64, !got), el("strong", null, sk.name), el("small", null, got ? sk.blurb : "Clear Level " + sk.level + " to unlock"));
-      if (!got) b.append(el("span", "bd-lock", "🔒"));
-      b.onclick = () => { if (!got) { A.play("wrong"); return; } C.set({ skin: sk.id, random: false }); A.play("pop"); renderCollection(); coll.body.querySelector(".bd-card.sel")?.focus(); };
+    // Summary: count, meter, next reward.
+    const top = el("div", "bd-collsum");
+    const cnt = el("p", "bd-collcount"); cnt.innerHTML = `<strong>${have}</strong> of ${C.SKINS.length} faces unlocked`;
+    const bar = el("span", "bd-collbar"); bar.setAttribute("aria-hidden", "true"); const fill = el("i"); fill.style.width = (100 * have / C.SKINS.length) + "%"; bar.append(fill);
+    const next = C.SKINS.find(x => x.level > last);
+    const nx = el("p", "bd-collnext");
+    if (next) { nx.append(C.preview(next, 30, true), el("span", null, `Next: ${next.name} at Level ${next.level} · ${next.level - last} level${next.level - last === 1 ? "" : "s"} to go`)); }
+    else nx.append(el("span", null, "Every face collected. Legendary."));
+    top.append(cnt, bar, nx);
+    body.append(top);
+    // Big preview of the picked face, with the Equip button.
+    const sk = C.skinById(pick), got = C.isEarned(sk, last), isEq = eq === sk.id;
+    const det = el("div", "bd-detail" + (got ? "" : " locked")); det.setAttribute("aria-live", "polite");
+    const info = el("div", "bd-detinfo");
+    info.append(el("p", "bd-detlv", sk.level ? "Level " + sk.level + " reward" : "Starter face"), el("h3", null, sk.name),
+                el("p", "bd-detblurb", got ? sk.blurb : `Clear Level ${sk.level} to unlock · ${sk.level - last} level${sk.level - last === 1 ? "" : "s"} to go`));
+    const eb = el("button", "bd-equipbtn" + (isEq ? " on" : "")); eb.type = "button"; eb.id = "bd-equipbtn";
+    eb.textContent = !got ? "🔒 Locked" : isEq ? "✓ Equipped" : "Equip " + sk.name.replace(/ Bouche$/, "");
+    eb.disabled = !got || isEq;
+    eb.onclick = () => { C.set({ skin: sk.id, random: false }); A.play("unlock"); renderCollection(sk.id); };
+    info.append(eb);
+    det.append(C.preview(sk, 132, !got), info);
+    body.append(det);
+    // Grid of every face, in unlock order.
+    const grid = el("div", "bd-cards bd-faces"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "Faces");
+    for (const f of C.SKINS) {
+      const g2 = C.isEarned(f, last), e2 = eq === f.id, isNew = g2 && !seen.has(f.id);
+      const b = el("button", "bd-card" + (g2 ? "" : " locked") + (e2 ? " sel" : "") + (f.id === pick ? " cur" : "") + (isNew ? " new" : "")); b.type = "button";
+      b.dataset.id = f.id;
+      b.setAttribute("aria-pressed", f.id === pick ? "true" : "false");
+      b.setAttribute("aria-label", f.name + (g2 ? "" : ", locked, unlocks at Level " + f.level) + (e2 ? ", equipped" : "") + (isNew ? ", new" : ""));
+      if (!g2) b.setAttribute("aria-disabled", "true");
+      b.append(C.preview(f, 76, !g2), el("strong", null, f.name), el("small", null, g2 ? (f.level ? "Level " + f.level : "Starter") : "🔒 Level " + f.level));
+      if (isNew) b.append(el("span", "bd-newtag", "NEW"));
+      b.onclick = () => { pick = f.id; A.play(g2 ? "pop" : "wrong"); renderCollection(f.id); };
+      b.ondblclick = () => { if (g2) { C.set({ skin: f.id, random: false }); renderCollection(f.id); } };
       grid.append(b);
     }
     body.append(grid);
@@ -67,19 +106,20 @@
     body.append(el("h3", "bd-sub", "Backdrops"));
     const bgs = el("div", "bd-cards bd-bgs"); bgs.setAttribute("role", "group"); bgs.setAttribute("aria-label", "Backdrops");
     for (const bd of C.BACKDROPS) {
-      const got = C.isEarned(bd, last), sel = (P.backdrop || "auto") === bd.id;
-      const b = el("button", "bd-card" + (got ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
-      b.setAttribute("aria-pressed", sel ? "true" : "false"); if (!got) b.setAttribute("aria-disabled", "true");
+      const g3 = C.isEarned(bd, last), sel = (P.backdrop || "auto") === bd.id;
+      const b = el("button", "bd-card" + (g3 ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
+      b.setAttribute("aria-pressed", sel ? "true" : "false"); if (!g3) b.setAttribute("aria-disabled", "true");
       const sw = el("span", "bd-swatch"); sw.dataset.t = bd.id;
-      b.append(sw, el("strong", null, bd.name), el("small", null, got ? bd.blurb : "Clear Level " + bd.level + " to unlock"));
-      if (!got) b.append(el("span", "bd-lock", "🔒"));
-      b.onclick = () => { if (!got) { A.play("wrong"); return; } C.set({ backdrop: bd.id }); A.play("pop"); renderCollection(); coll.body.querySelectorAll(".bd-bgs .bd-card.sel")[0]?.focus(); };
+      b.append(sw, el("strong", null, bd.name), el("small", null, g3 ? bd.blurb : "Clear Level " + bd.level + " to unlock"));
+      if (!g3) b.append(el("span", "bd-lock", "🔒"));
+      b.onclick = () => { if (!g3) { A.play("wrong"); return; } C.set({ backdrop: bd.id }); A.play("pop"); renderCollection(); coll.body.querySelectorAll(".bd-bgs .bd-card.sel")[0]?.focus(); };
       bgs.append(b);
     }
     body.append(bgs);
     body.append(el("p", "bd-pnote", "Cosmetics are just for looks. They never change puzzles, lives, hints, scores or the leaderboard."));
+    if (focusId) { const c = body.querySelector(`.bd-faces .bd-card[data-id="${focusId}"]`); if (c) c.focus({ preventScroll: false }); }
   }
-  function openCollection() { renderCollection(); openDlg(coll.d, coll.body.querySelector(".bd-card.sel") || null); }
+  function openCollection() { pick = null; renderCollection(); openDlg(coll.d, coll.body.querySelector(".bd-faces .bd-card.cur") || null); }
 
   // ---------- Settings ----------
   let sett = null;
@@ -260,7 +300,8 @@
         if (unseen.length) toast(`Welcome back! Your ${S.last} cleared levels already unlocked ${unseen.length} cosmetic${unseen.length === 1 ? "" : "s"}.`, { label: "Open collection", run: openCollection });
       } else if (unseen.length && !document.querySelector("dialog[open]")) {
         FX.markSeen(unseen.map(x => x.id));
-        toast(`Unlocked: ${unseen.map(x => x.name).slice(0, 3).join(", ")}${unseen.length > 3 ? "…" : ""}`, { label: "Open collection", run: openCollection });
+        const faces = unseen.filter(x => C.SKINS.includes(x));
+        toast(faces.length > 1 ? `${faces.length} new faces unlocked from levels you've already cleared!` : `Unlocked: ${unseen.map(x => x.name).join(", ")}`, { label: "Open collection", run: openCollection });
       }
     }, 700);
   }

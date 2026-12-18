@@ -34,7 +34,7 @@ Status: on the development branch for review. **Not deployed, and no production 
 - **Players already at 600:**
   - They keep Ultimate Champion Bouche, the 👑 badge and the crown.
   - **Watch the Level 600 finale** replays the original celebration at any time.
-  - They see a one-time **"THE ADVENTURE CONTINUES!"** announcement (400 new puzzles, 8 new legendary rewards, "Can you reach Level 1,000?") with **Continue to Level 601**.
+  - They see a one-time **"THE ADVENTURE CONTINUES!"** announcement (400 new puzzles, the new rewards beyond 600 (16 since the every-25 pack), "Can you reach Level 1,000?") with **Continue to Level 601**.
   - That announcement only reads progress and stores a "shown" flag in the cosmetics key.
 - **Replaying 600 later:** an ordinary popup with Next level, so no second finale.
 
@@ -62,7 +62,7 @@ Status: on the development branch for review. **Not deployed, and no production 
 | 950 | Solar Phoenix |
 | 1000 | Supernova Sovereign |
 
-- **Collection:** 23 faces. Each new face has a locked silhouette and a "Clear Level N to unlock" line.
+- **Collection:** 23 faces at the time (41 since the every-25 pack, see `docs/every-25-faces.md`). Each new face has a locked silhouette and a "Clear Level N to unlock" line.
 - **Unlocking (650–950):** it happens at that tier's milestone celebration, which uses the ZIP's tier colors and lines. The unlock gets a **legendary reveal**: a spinning gradient frame, a burst-in face and a star burst, plus Wear it.
 - **Wearing:** every face can be equipped or unequipped, and all are in the random unlocked-face pool.
 - **Fit:** all 23 faces stay inside their own square on 5×5 and 12×12 boards (tested). The accessories have their own dark outlines; those belong to the art, not to the board.

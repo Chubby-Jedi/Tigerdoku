@@ -159,12 +159,18 @@ function measureInPage([png, scale, nearFaces]) {
         let worst = 0;
         for (const el of cell.querySelectorAll(".bd-skin *")) { if (el.tagName === "defs" || el.closest("defs")) continue; const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
           worst = Math.max(worst, c.left - r.left, r.right - c.right, c.top - r.top, r.bottom - c.bottom); }
-        out.push([sk.id, +(worst / c.width * 100).toFixed(1), worst <= tol]);
+        // Mid-animation, the face and every accessory layer must carry the identical transform.
+        const parts = [...cell.querySelectorAll(":scope > .bd-face, :scope > .bd-skin")];
+        parts.forEach(e => { e.classList.remove("bd-cheer"); void e.getBoundingClientRect(); e.classList.add("bd-cheer"); });
+        await new Promise(r => setTimeout(r, 180));
+        const tf = new Set(parts.map(e => getComputedStyle(e).transform));
+        parts.forEach(e => e.classList.remove("bd-cheer"));
+        out.push([sk.id, +(worst / c.width * 100).toFixed(1), worst <= tol && tf.size === 1, tf.size]);
       }
       return out;
     }, f);
     const bad = res.filter(r => !r[2]);
-    ok(`${n}x${n} tiles: all ${res.length} faces stay inside their square`, bad.length === 0, bad.map(r => r[0] + " +" + r[1] + "%").join(", "));
+    ok(`${n}x${n} tiles: all ${res.length} faces stay inside their square, and move as one piece mid-animation`, bad.length === 0 && res.length === 41, bad.map(r => r[0] + " +" + r[1] + "% transforms:" + r[3]).join(", "));
     await p.context().close();
   }
   for (const fx of ["reduced", "off"]) { const p = await open(594, { fx }); await check(p, `Level 594 with effects ${fx}`); await p.context().close(); }

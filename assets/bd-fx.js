@@ -384,25 +384,31 @@
     // Cosmetic unlock reveal: only for items unlocked by THIS fresh clear.
     const newly = d.fresh ? [...C.SKINS, ...C.BACKDROPS].filter(x => x.level > d.prevLast && x.level <= d.last && x.level > 0) : [];
     if (newly.length) {
+      // NEW FACE UNLOCKED: a big look at the new face, its joke, sparkles and Equip now.
+      // "Next level" stays the focused button, so it's skippable in one press.
       const box = document.createElement("div"); box.className = "bd-x bd-unlock";
-      const sk2 = newly.find(x => C.SKINS.includes(x));
-      if (sk2) box.append(C.preview(sk2, 58));
-      const t = document.createElement("div");
-      t.innerHTML = '<p class="bd-ul-h">Unlocked!</p>';
-      const names = document.createElement("p"); names.className = "bd-ul-n"; names.textContent = newly.map(x => x.name).join(" + ");
-      t.append(names); box.append(t);
+      const sk2 = newly.find(x => C.SKINS.includes(x)), bgs = newly.filter(x => C.BACKDROPS.includes(x));
+      if (sk2) { box.classList.add("bd-newface"); parade.hidden = true; }
+      const head = document.createElement("p"); head.className = "bd-ul-h";
+      head.textContent = sk2 ? "NEW FACE UNLOCKED!" : "UNLOCKED!";
+      box.append(head);
+      if (sk2) { const pv = C.preview(sk2, 104); pv.classList.add("bd-ul-face"); box.append(pv); }
+      const t = document.createElement("div"); t.className = "bd-ul-text";
+      const names = document.createElement("p"); names.className = "bd-ul-n"; names.textContent = (sk2 ? [sk2] : bgs).map(x => x.name).join(" + ");
+      t.append(names);
+      if (sk2) { const bl = document.createElement("p"); bl.className = "bd-ul-b"; bl.textContent = sk2.blurb; t.append(bl); }
+      if (sk2 && bgs.length) { const extra = document.createElement("p"); extra.className = "bd-ul-b"; extra.textContent = "+ " + bgs.map(x => x.name).join(" + ") + " backdrop"; t.append(extra); }
+      box.append(t);
       if (sk2) {
-        const eq = document.createElement("button"); eq.type = "button"; eq.className = "bd-equip"; eq.textContent = "Wear it";
-        eq.onclick = () => { C.set({ skin: sk2.id, random: false }); eq.textContent = "Wearing it ✓"; eq.disabled = true; dressAll(); };
+        const eq = document.createElement("button"); eq.type = "button"; eq.className = "bd-equip"; eq.textContent = "Equip now";
+        eq.onclick = () => { C.set({ skin: sk2.id, random: false }); eq.textContent = "Equipped ✓"; eq.disabled = true; dressAll(); A.play("pop"); };
         box.append(eq);
       }
       parade.after(box);
-      // Beyond-600 rewards get a legendary reveal: glowing frame and a star burst from the new face.
-      if (newly.some(x => x.level > 600)) {
-        box.classList.add("bd-legend");
-        setTimeout(() => { const pv = box.querySelector(".bd-preview"); if (!pv) return; const r = pv.getBoundingClientRect();
-          fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 40, colors: (tier ? tier.c : []).concat(["#fff6c4", "#ffd84a"]), speed: 320, shape: "star", size: 5, g: 160, life: 1.1 }); }, 650);
-      }
+      if (newly.some(x => x.level > 600)) box.classList.add("bd-legend");     // beyond-600 rewards: legendary frame
+      if (sk2) setTimeout(() => { const pv = box.querySelector(".bd-preview"); if (!pv || !dlg.open) return; const r = pv.getBoundingClientRect();
+        const legend = sk2.level > 600;
+        fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: legend ? 40 : 26, colors: (tier ? tier.c : []).concat(["#fff6c4", "#ffd84a", "#7df9ff"]), speed: legend ? 320 : 240, shape: "star", size: legend ? 5 : 4, g: 160, life: 1.1 }); }, 600);
       markSeen(newly.map(x => x.id));
       setTimeout(() => A.play("unlock"), tier ? 900 : 450);
     }
@@ -536,7 +542,7 @@
       });
     }
     annDlg.innerHTML = `<h2 id="bdah" class="bd-goldtxt">THE ADVENTURE CONTINUES!</h2>
-      <div id="bdad"><p class="bd-fsub">400 NEW PUZZLES</p><p class="bd-fsub">8 NEW LEGENDARY REWARDS</p><p class="bd-fdesc">CAN YOU REACH LEVEL 1,000?</p></div>
+      <div id="bdad"><p class="bd-fsub">400 NEW PUZZLES</p><p class="bd-fsub">${C.SKINS.filter(x => x.level > 600).length} NEW LEGENDARY REWARDS</p><p class="bd-fdesc">CAN YOU REACH LEVEL 1,000?</p></div>
       <div class="bd-annfaces" aria-hidden="true"></div>
       <p class="bd-annnote">Your progress, Champion badge and every reward you've earned are exactly where you left them.</p>
       <div class="btns"><button type="button" class="primary" id="bdacont">Continue to Level ${nextLevel}</button><button type="button" class="secondary" id="bdalater">Not now</button></div>`;

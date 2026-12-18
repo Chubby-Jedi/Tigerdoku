@@ -172,7 +172,12 @@
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
     listeners.forEach(f => { try { f(prefs); } catch (e) { console.warn(e); } });
   }
-  function set(patch) { prefs = Object.assign({}, prefs, patch); if (patch.sound) prefs.sound = Object.assign({}, prefs.sound, patch.sound); save(); }
+  function set(patch) {
+    const next = { ...prefs, ...patch };
+    if (patch.sound) next.sound = { ...prefs.sound, ...patch.sound };
+    prefs = next;
+    save();
+  }
 
   // ---------- eligibility: derived from last completed level, read-only ----------
   const earned = (list, last) => list.filter(x => x.level <= (last | 0));
