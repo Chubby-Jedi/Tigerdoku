@@ -134,19 +134,15 @@
   function decorateBoard() {
     const { grid, n, g } = S;
     if (!grid) return;
-    // Region boundaries: a dark line with a soft light halo wherever two regions meet.
-    let seg = "";
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const i = r * n + c;
-      if (c < n - 1 && g[i] !== g[i + 1]) seg += `M${c + 1} ${r}V${r + 1}`;
-      if (r < n - 1 && g[i] !== g[i + n]) seg += `M${c} ${r + 1}H${c + 1}`;
-    }
+    // DESIGN RULE: NO REGION OUTLINES. Regions are told apart by their colors alone; the only
+    // lines on the board are the thin, uniform white grid lines between squares (index.html .cell).
+    // This overlay holds nothing but the brief gold fill that pulses when a region is completed.
     regionPaths = [];
     g.forEach((reg, i) => { regionPaths[reg] = (regionPaths[reg] || "") + `M${i % n} ${(i / n) | 0}h1v1h-1z`; });
     regionSvg = document.createElementNS(NS, "svg");
     regionSvg.setAttribute("class", "bd-regions"); regionSvg.setAttribute("aria-hidden", "true");
     regionSvg.setAttribute("viewBox", `0 0 ${n} ${n}`); regionSvg.setAttribute("preserveAspectRatio", "none");
-    regionSvg.innerHTML = `<path class="halo" d="${seg}"/><path class="line" d="${seg}"/>`;
+
     layer = document.createElement("div"); layer.className = "bd-layer"; layer.setAttribute("aria-hidden", "true");
     grid.append(regionSvg, layer);
     // Colorblind patterns (shown only when the option is on).

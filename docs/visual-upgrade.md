@@ -47,12 +47,13 @@ Checkpoint before any change: commit `48e83f6` (the live `main` at the time; tag
 - The background crossfades when the theme changes and pauses while a popup is open.
 
 ### 3. Board effects
-- **Region borders:** a dark line with a light halo wherever two regions meet. This is the "accessible borders" item, and it also separates similar colors.
+- **No region outlines.** An early version drew dark outlines between regions. They were removed on 2026-12-18; see the design rule below.
 - **Feedback:**
   - Hover brightening.
   - Deeper board shadow.
   - A ripple where you press.
   - Hand-drawn X marks.
+  - A gold pulse over a region when it gets its face.
   - A light sweep when a new level loads.
 - **Never in the way:** all overlays ignore the pointer, sit inside the board, and never reveal anything the rules don't already tell you.
 
@@ -168,6 +169,21 @@ Checkpoint before any change: commit `48e83f6` (the live `main` at the time; tag
   - The new panels are dialogs with labelled controls.
   - Locked cards are marked as disabled for screen readers.
 
+## Design rule: no region outlines
+
+The board has no black or dark lines between regions. That covers borders, strokes, inset shadows and pseudo-elements.
+
+- **The only lines:** the thin, uniform white grid lines between squares, 1px each, the same everywhere.
+- **Regions:** told apart by their colors alone.
+- **The frame:** the rounded outer frame stays.
+- **The test:** `tests/board-style.test.cjs` enforces this. It renders every board size from 5×5 to 12×12 plus Level 594, and reads the real pixels on every line between squares. It covers:
+  - At rest, on hover, and during face placement and the region pulse.
+  - Right after a win, and mid level-transition.
+  - Effects at Full, Reduced and Off.
+  - Desktop and phone.
+
+  A line darker than the squares it separates fails.
+
 ## Files
 
 | File | Change |
@@ -179,6 +195,7 @@ Checkpoint before any change: commit `48e83f6` (the live `main` at the time; tag
 | `assets/bd-ui.js` | New. Header tools, Collection, Settings, Level map, progress markers, champion badge, notices. |
 | `assets/bd-fx.css` | New. All styling for the above. |
 | `tests/cosmetics.test.cjs` | New regression suite (80 checks). |
+| `tests/board-style.test.cjs` | Enforces the no-region-outlines rule (57 checks). |
 | `tests/gameplay.test.cjs` | Final-level checks updated for the finale, plus new replay checks. |
 | `docs/visual-upgrade.md`, `README.md` | This document, and a short pointer to it. |
 

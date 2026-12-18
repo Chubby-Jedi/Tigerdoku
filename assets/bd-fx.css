@@ -80,9 +80,9 @@ html[data-fx="full"] .hearts svg.bd-last { animation: bd-beat 1.1s ease-in-out i
 html:not([data-fx="off"]) .cell { transition: filter .12s ease; }
 @media (hover: hover) { html:not([data-fx="off"]) .cell:not(:disabled):hover { filter: brightness(1.09) saturate(1.06); } }
 .bd-regions { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
-.bd-regions path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-.bd-regions .halo { stroke: #ffffff55; stroke-width: 5px; }
-.bd-regions .line { stroke: #241c2ccc; stroke-width: 2px; }
+/* DESIGN RULE: NO REGION OUTLINES (no dark lines, borders, strokes or inset shadows between regions).
+   The only lines on the board are the thin, uniform white grid lines between squares. */
+.bd-regions path { stroke: none; }
 .bd-regions .pulse { fill: #ffd84a; stroke: none; opacity: 0; animation: bd-pulse .9s ease-out; }
 @keyframes bd-pulse { 0% { opacity: 0; } 25% { opacity: .5; } 100% { opacity: 0; } }
 .bd-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
