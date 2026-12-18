@@ -182,16 +182,29 @@ const wrongCells = st => [...Array(st.n * st.n).keys()].filter(i => !st.sol.incl
   { const last = await solveAllButLast(p); await cell(p, last).dblclick(); await p.waitForTimeout(300); }
   st = await S(p);
   ok("600 solved: last 600, level stays 600", st.last === 600 && st.level === 600 && (await saved(p)).last === 600);
-  ok("final dialog: 'Campaign complete!' and the all-600 message", await winOpen(p) && (await p.textContent("#winh")) === "Campaign complete!" && /You cleared all 600 levels/.test(await p.textContent("#wintext")));
-  ok("final dialog: no Next button, Stay focused as the only primary", (await p.isHidden("#winnext")) && (await active(p)) === "winstay" && (await p.getAttribute("#winstay", "class")) === "primary");
+  const fin = () => p.evaluate(() => { const d = document.getElementById("bd-finale"); return !!(d && d.open); });
+  ok("first clear of 600: the finale opens (not the ordinary popup)", await fin() && !(await winOpen(p)));
+  ok("finale: 'YOU DID IT!', '600 LEVELS. ONE LEGEND.', champion line", (await p.textContent("#bdfh")) === "YOU DID IT!" && /600 LEVELS\. ONE LEGEND\./.test(await p.textContent("#bd-finale")) && /YOU ARE THE ULTIMATE BOUCHEDOKU CHAMPION!/.test(await p.textContent("#bdfd")));
+  ok("finale: View completed board focused; Browse levels and View cosmetics offered; no next-level action", (await active(p)) === "bdfview" && await p.isVisible("#bdfbrowse") && await p.isVisible("#bdfcos") && !(await p.evaluate(() => [...document.querySelectorAll("#bd-finale button")].some(b => /next/i.test(b.textContent)))));
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "qa-final.png") });
   ok("no 'Level 601' anywhere in the page", !(await p.evaluate(() => document.body.innerText.includes("601"))));
-  await p.keyboard.press("Enter"); await p.waitForTimeout(250);
+  await p.click("#bdfskip").catch(() => {});
+  ok("finale: Skip animation stops the show and keeps the dialog", await fin() && !(await p.evaluate(() => document.getElementById("bd-finale").classList.contains("bd-playing"))));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(250);
   st = await S(p);
-  ok("final: Enter just closes the dialog, still on 600", !(await winOpen(p)) && st.level === 600);
+  ok("final: Escape closes the finale, still on 600, progress 600", !(await fin()) && st.level === 600 && st.last === 600 && (await saved(p)).last === 600);
   ok("final: under-board Next hidden, picker tops out at 600", (await p.isHidden("#next")) && (await p.evaluate(() => Math.max(...[...document.querySelectorAll("#levelpick option")].map(o => +o.value)))) === 600);
   await p.evaluate(() => nextLevel()); await p.waitForTimeout(100);
   ok("final: calling nextLevel() directly does nothing", (await S(p)).level === 600);
+  ok("champion: 'Watch the finale' button and champion badge shown", await p.isVisible(".bd-watch") && await p.isVisible(".bd-champpill"));
+  await p.click(".bd-watch"); await p.waitForTimeout(300);
+  ok("Watch the finale replays it without touching progress", await fin() && (await saved(p)).last === 600 && (await S(p)).level === 600);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  // Replaying 600 later is an ordinary 'complete again' clear: no second finale.
+  await p.click("#clear"); await p.waitForTimeout(150);
+  { const last = await solveAllButLast(p); await cell(p, last).dblclick(); await p.waitForTimeout(300); }
+  ok("replaying 600: ordinary 'Campaign complete!' popup, no repeat finale, progress unchanged", await winOpen(p) && !(await fin()) && (await p.textContent("#winh")) === "Campaign complete!" && (await p.isHidden("#winnext")) && (await saved(p)).last === 600);
+  await p.keyboard.press("Escape");
   ok("final: no page errors", p.errs.length === 0, p.errs.join(" | "));
   await p.context().close();
 
@@ -251,13 +264,13 @@ const wrongCells = st => [...Array(st.n * st.n).keys()].filter(i => !st.sol.incl
       if (st.level !== lv || st.boardId !== boardIdOf(lv) || st.n !== sizeOf(lv) || st.lives !== 3 || st.marks.length) { bad.push(lv + ": wrong board/state " + JSON.stringify({ level: st.level, id: st.boardId })); break; }
       const last = await solveAllButLast(p);
       await cell(p, last).focus(); await p.keyboard.press("b");
-      await p.waitForFunction(() => document.getElementById("win").open, null, { timeout: 5000 }).catch(() => bad.push(lv + ": no win popup"));
+      await p.waitForFunction(() => document.getElementById("win").open || (document.getElementById("bd-finale") || {}).open, null, { timeout: 5000 }).catch(() => bad.push(lv + ": no win popup"));
       const text = await p.textContent("#wintext");
       if (lv < 600 && text !== "Level " + lv + " cleared.") bad.push(lv + ": popup text " + text);
       if ((await S(p)).last !== lv) bad.push(lv + ": progress not " + lv);
       if (lv < 600) { await p.keyboard.press("Enter"); await p.waitForTimeout(30); }
     }
-    ok("FULL: all 600 levels solved in order, each Next advanced exactly one level, ending on the final dialog", !bad.length && (await p.textContent("#winh")) === "Campaign complete!" && (await saved(p)).last === 600, bad.slice(0, 5).join(" | "));
+    ok("FULL: all 600 levels solved in order, each Next advanced exactly one level, ending on the final dialog", !bad.length && (await p.textContent("#bdfh")) === "YOU DID IT!" && (await saved(p)).last === 600, bad.slice(0, 5).join(" | "));
     ok("FULL: no page errors", p.errs.length === 0, p.errs.slice(0, 3).join(" | "));
     await p.context().close();
   }

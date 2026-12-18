@@ -1,0 +1,244 @@
+// BoucheDoku cosmetic UI: header tools, Collection, Settings, Level map, progress milestones,
+// champion badge, finale replay and unlock notices. Changes only cosmetic preferences.
+// Level changes go through the game's own level picker (#levelpick), so the game's unlock
+// rules apply unchanged.
+(() => {
+  "use strict";
+  const C = window.BoucheCosmetics, FX = window.BoucheFX, A = window.BoucheAudio || { play() {} };
+  const $ = id => document.getElementById(id);
+  const S = FX.state;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const ICON = {
+    coll: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10" cy="7" r="1.4" fill="currentColor"/><circle cx="14.5" cy="7" r="1.4" fill="currentColor"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5m0-5-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    map: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" fill="currentColor"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v4a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H4c0 3 1.4 4.4 3.4 4.6M17 5h3c0 3-1.4 4.4-3.4 4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 13h3v3h-3zM8 17h8v3H8z" fill="currentColor"/></svg>'
+  };
+
+  // ---------- toast ----------
+  let toastEl = null, toastT = 0;
+  function toast(text, action) {
+    if (!toastEl) { toastEl = el("div", "bd-toast"); toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.append(toastEl); }
+    toastEl.replaceChildren(el("span", null, text));
+    if (action) { const b = el("button", null, action.label); b.type = "button"; b.onclick = () => { hide(); action.run(); }; toastEl.append(b); }
+    toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(hide, 6500);
+    function hide() { toastEl.classList.remove("show"); }
+    // Never in the way: the first touch on the board dismisses it.
+    const g = document.getElementById("grid"); if (g) g.addEventListener("pointerdown", hide, { once: true });
+  }
+
+  // ---------- dialogs ----------
+  function dialog(id, title) {
+    const d = el("dialog", "bd-panel"); d.id = id; d.setAttribute("aria-labelledby", id + "-h");
+    const head = el("div", "bd-phead"); const h = el("h2", null, title); h.id = id + "-h";
+    const x = el("button", "bd-close"); x.type = "button"; x.setAttribute("aria-label", "Close " + title); x.textContent = "✕"; x.onclick = () => d.close();
+    head.append(h, x); const body = el("div", "bd-pbody"); d.append(head, body);
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });       // click outside the panel
+    document.body.append(d);
+    return { d, body };
+  }
+  function openDlg(d, focus) { document.querySelectorAll("dialog[open]").forEach(x => { if (x !== d) x.close(); }); d.showModal(); FX.emit("dialog"); (focus || d.querySelector("button, input, select")).focus({ preventScroll: true }); }
+
+  // ---------- Collection ----------
+  let coll = null;
+  function renderCollection() {
+    if (!coll) coll = dialog("bd-coll", "Collection");
+    const { body } = coll, last = S.last, P = C.prefs;
+    body.replaceChildren();
+    const have = C.earned(C.SKINS, last).length;
+    body.append(el("p", "bd-pnote", `${have} of ${C.SKINS.length} faces unlocked. New ones arrive as you clear levels; everything you've already cleared counts.`));
+    const grid = el("div", "bd-cards"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "Faces");
+    for (const sk of C.SKINS) {
+      const got = C.isEarned(sk, last), sel = !P.random && (P.skin === sk.id || (sk.id === "original" && !C.isEarned(C.skinById(P.skin), last)));
+      const b = el("button", "bd-card" + (got ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
+      b.setAttribute("aria-pressed", sel ? "true" : "false");
+      if (!got) b.setAttribute("aria-disabled", "true");
+      b.append(C.preview(sk, 64, !got), el("strong", null, sk.name), el("small", null, got ? sk.blurb : "Clear Level " + sk.level + " to unlock"));
+      if (!got) b.append(el("span", "bd-lock", "🔒"));
+      b.onclick = () => { if (!got) { A.play("wrong"); return; } C.set({ skin: sk.id, random: false }); A.play("pop"); renderCollection(); coll.body.querySelector(".bd-card.sel")?.focus(); };
+      grid.append(b);
+    }
+    body.append(grid);
+    const rl = el("label", "bd-check"); const rc = el("input"); rc.type = "checkbox"; rc.checked = !!P.random;
+    rc.onchange = () => { C.set({ random: rc.checked }); renderCollection(); coll.body.querySelector(".bd-check input").focus(); };
+    rl.append(rc, el("span", null, "Random unlocked face each level"));
+    body.append(rl);
+    body.append(el("h3", "bd-sub", "Backdrops"));
+    const bgs = el("div", "bd-cards bd-bgs"); bgs.setAttribute("role", "group"); bgs.setAttribute("aria-label", "Backdrops");
+    for (const bd of C.BACKDROPS) {
+      const got = C.isEarned(bd, last), sel = (P.backdrop || "auto") === bd.id;
+      const b = el("button", "bd-card" + (got ? "" : " locked") + (sel ? " sel" : "")); b.type = "button";
+      b.setAttribute("aria-pressed", sel ? "true" : "false"); if (!got) b.setAttribute("aria-disabled", "true");
+      const sw = el("span", "bd-swatch"); sw.dataset.t = bd.id;
+      b.append(sw, el("strong", null, bd.name), el("small", null, got ? bd.blurb : "Clear Level " + bd.level + " to unlock"));
+      if (!got) b.append(el("span", "bd-lock", "🔒"));
+      b.onclick = () => { if (!got) { A.play("wrong"); return; } C.set({ backdrop: bd.id }); A.play("pop"); renderCollection(); coll.body.querySelectorAll(".bd-bgs .bd-card.sel")[0]?.focus(); };
+      bgs.append(b);
+    }
+    body.append(bgs);
+    body.append(el("p", "bd-pnote", "Cosmetics are just for looks. They never change puzzles, lives, hints, scores or the leaderboard."));
+  }
+  function openCollection() { renderCollection(); openDlg(coll.d, coll.body.querySelector(".bd-card.sel") || null); }
+
+  // ---------- Settings ----------
+  let sett = null;
+  function renderSettings() {
+    if (!sett) sett = dialog("bd-sett", "Settings");
+    const { body } = sett, P = C.prefs;
+    body.replaceChildren();
+    const fs = el("fieldset", "bd-field"); fs.append(el("legend", null, "Visual effects"));
+    for (const [v, label, note] of [["full", "Full", "Everything: particles, backgrounds, animated faces."], ["reduced", "Reduced", "Calmer: no moving background, fewer particles."], ["off", "Off", "Plain board, no effects."]]) {
+      const l = el("label", "bd-radio"); const r = el("input"); r.type = "radio"; r.name = "bdfx"; r.value = v; r.checked = FX.mode() === v;
+      r.onchange = () => C.set({ fx: v });
+      l.append(r, el("span", null, label), el("small", null, note)); fs.append(l);
+    }
+    if (!P.fx) fs.append(el("small", "bd-pnote", "Following your device's reduced-motion setting until you pick one."));
+    body.append(fs);
+    const acc = el("fieldset", "bd-field"); acc.append(el("legend", null, "Accessibility"));
+    const pl = el("label", "bd-check"); const pc = el("input"); pc.type = "checkbox"; pc.checked = !!P.patterns; pc.onchange = () => C.set({ patterns: pc.checked });
+    pl.append(pc, el("span", null, "Region patterns (colorblind-friendly)")); acc.append(pl);
+    body.append(acc);
+    const snd = el("fieldset", "bd-field"); snd.append(el("legend", null, "Sound"));
+    const mk = (label, checked, fn) => { const l = el("label", "bd-check"); const c = el("input"); c.type = "checkbox"; c.checked = checked; c.onchange = () => fn(c.checked); l.append(c, el("span", null, label)); return l; };
+    snd.append(mk("Sound on (master)", !P.sound.muted, v => { C.set({ sound: { muted: !v } }); syncTools(); }));
+    const vl = el("label", "bd-range"); vl.append(el("span", null, "Volume"));
+    const vr = el("input"); vr.type = "range"; vr.min = 0; vr.max = 100; vr.value = Math.round(P.sound.volume * 100); vr.setAttribute("aria-label", "Volume");
+    vr.onchange = () => { C.set({ sound: { volume: vr.value / 100 } }); A.play("correct", 2); };
+    vl.append(vr); snd.append(vl);
+    snd.append(mk("Game sounds (placing, marking, combos)", P.sound.sfx, v => C.set({ sound: { sfx: v } })));
+    snd.append(mk("Celebration sounds (wins, unlocks, milestones)", P.sound.music, v => C.set({ sound: { music: v } })));
+    const tb = el("button", "bd-btn", "Test sound"); tb.type = "button"; tb.onclick = () => A.play("win", 0); snd.append(tb);
+    body.append(snd);
+  }
+  function openSettings() { renderSettings(); openDlg(sett.d); }
+
+  // ---------- Level map ----------
+  let map = null, block = 0;
+  function playable(l) { return l >= 1 && l <= Math.min(S.last + 1, S.LAST); }
+  function choose(l) {
+    const sel = $("levelpick"); if (!sel || !playable(l)) return;
+    map.d.close();
+    sel.value = String(l); sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const unlockAt = new Map([...C.SKINS, ...C.BACKDROPS].filter(x => x.level).map(x => [x.level, x]));
+  function renderMap() {
+    if (!map) map = dialog("bd-map", "Level map");
+    const { body } = map; body.replaceChildren();
+    const tabs = el("div", "bd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Level groups");
+    for (let k = 0; k < Math.ceil(S.LAST / 50); k++) {
+      const a = k * 50 + 1, z = Math.min(S.LAST, a + 49);
+      const t = el("button", "bd-tab" + (k === block ? " on" : "") + (S.last >= z ? " done" : ""), a + "–" + z); t.type = "button";
+      t.setAttribute("role", "tab"); t.setAttribute("aria-selected", k === block ? "true" : "false");
+      t.onclick = () => { block = k; renderMap(); map.body.querySelector(".bd-tab.on").focus(); };
+      tabs.append(t);
+    }
+    body.append(tabs);
+    const g = el("div", "bd-levels"); g.setAttribute("role", "tabpanel");
+    for (let l = block * 50 + 1; l <= Math.min(S.LAST, block * 50 + 50); l++) {
+      const cleared = l <= S.last, cur = l === S.level, next = l === S.last + 1, ok = playable(l);
+      const b = el("button", "bd-lvl" + (cleared ? " cleared" : "") + (cur ? " cur" : "") + (next ? " next" : "") + (l % 50 === 0 ? " ms" : "") + (unlockAt.has(l) ? " gift" : ""), String(l));
+      b.type = "button"; b.disabled = !ok;
+      b.setAttribute("aria-label", "Level " + l + (cleared ? ", cleared" : next ? ", next to play" : ok ? "" : ", locked") + (cur ? ", current" : "") + (unlockAt.has(l) ? ", unlocks " + unlockAt.get(l).name : "") + (l % 50 === 0 ? ", milestone" : ""));
+      if (unlockAt.has(l)) b.title = "Unlocks " + unlockAt.get(l).name;
+      b.onclick = () => choose(l);
+      g.append(b);
+    }
+    body.append(g);
+    body.append(el("p", "bd-pnote", "★ every 50 levels is a milestone celebration. 🎁 levels unlock a face or backdrop."));
+  }
+  function openMap() { block = Math.floor((Math.max(1, S.level) - 1) / 50); renderMap(); openDlg(map.d, map.body.querySelector(".bd-lvl.cur") || map.body.querySelector(".bd-tab.on")); }
+
+  // ---------- header tools ----------
+  let tools = null;
+  function buildTools() {
+    const right = document.querySelector(".barright"); if (!right || tools) return;
+    tools = el("span", "bd-tools");
+    const mk = (id, icon, label, fn) => { const b = el("button", "bd-tool"); b.type = "button"; b.id = id; b.innerHTML = icon; b.setAttribute("aria-label", label); b.title = label; b.onclick = fn; tools.append(b); return b; };
+    mk("bd-tcoll", ICON.coll, "Collection: faces and backdrops", openCollection);
+    mk("bd-tsett", ICON.gear, "Settings: effects, accessibility and sound", openSettings);
+    mk("bd-tsound", ICON.sound, "Sound", () => { C.set({ sound: { muted: !C.prefs.sound.muted } }); syncTools(); if (!C.prefs.sound.muted) A.play("correct", 3); });
+    right.insertBefore(tools, $("badge"));
+    syncTools();
+  }
+  function syncTools() {
+    const s = $("bd-tsound"); if (!s) return;
+    const muted = !!C.prefs.sound.muted;
+    s.classList.toggle("muted", muted); s.setAttribute("aria-pressed", muted ? "false" : "true");
+    s.setAttribute("aria-label", muted ? "Sound is off. Turn sound on" : "Sound is on. Turn sound off"); s.title = muted ? "Sound off" : "Sound on";
+  }
+
+  // ---------- progress milestones, champion, finale replay, lobby strip ----------
+  let ticks = null, champ = null, watch = null, mapBtn = null, lobbyStrip = null;
+  function buildProgress() {
+    const track = document.querySelector(".route .track");
+    if (track && !ticks) {
+      ticks = el("span", "bd-ticks"); ticks.setAttribute("aria-hidden", "true");
+      for (let l = 50; l <= 600; l += 50) { const t = el("i"); t.style.left = (100 * l / 600) + "%"; t.dataset.l = l; t.title = "Level " + l; ticks.append(t); }
+      track.append(ticks);
+    }
+    const jump = document.querySelector(".route .jump");
+    if (jump && !mapBtn) {
+      mapBtn = el("button", "bd-mapbtn"); mapBtn.type = "button"; mapBtn.innerHTML = ICON.map + "<span>Level map</span>"; mapBtn.onclick = openMap;
+      jump.after(mapBtn);
+      watch = el("button", "bd-watch"); watch.type = "button"; watch.innerHTML = ICON.trophy + "<span>Watch the finale</span>"; watch.hidden = true;
+      watch.onclick = () => playFinale(watch);
+      mapBtn.after(watch);
+    }
+    const big = document.querySelector(".route .big");
+    if (big && !champ) { champ = el("span", "bd-champpill", "👑 Champion"); champ.hidden = true; big.append(champ); }
+    const camp = document.querySelector(".camp-text");
+    if (camp && !lobbyStrip) {
+      lobbyStrip = el("div", "bd-strip");
+      camp.append(lobbyStrip);
+    }
+  }
+  function playFinale(back) {
+    FX.finale({ fresh: false, back, onBrowse: openMap, onCollection: openCollection });
+  }
+  function renderProgress() {
+    buildProgress();
+    const last = S.last;
+    if (ticks) [...ticks.children].forEach(t => t.classList.toggle("hit", last >= +t.dataset.l));
+    const isChamp = last >= S.LAST;
+    document.documentElement.classList.toggle("bd-champion", isChamp);
+    if (champ) champ.hidden = !isChamp;
+    if (watch) watch.hidden = !isChamp;
+    if (lobbyStrip) {
+      lobbyStrip.replaceChildren();
+      const have = C.earned(C.SKINS, last).length;
+      const face = C.preview(C.skinFor(S.level, last), 34); face.classList.add("bd-wave");
+      const b = el("button", "bd-linkbtn", `Collection · ${have}/${C.SKINS.length} faces`); b.type = "button"; b.onclick = openCollection;
+      lobbyStrip.append(face, b);
+      if (isChamp) { const w = el("button", "bd-linkbtn gold", "👑 Watch the finale"); w.type = "button"; w.onclick = () => playFinale(w); lobbyStrip.append(w); }
+    }
+  }
+
+  // ---------- unlock notices (welcome back / synced progress) ----------
+  let greetT = 0;
+  function checkUnseen() {
+    clearTimeout(greetT);
+    greetT = setTimeout(() => {
+      const all = [...C.SKINS, ...C.BACKDROPS].filter(x => x.level > 0);
+      const earnedNow = all.filter(x => C.isEarned(x, S.last));
+      const seen = new Set(C.prefs.seen);
+      const unseen = earnedNow.filter(x => !seen.has(x.id));
+      if (!C.prefs.greeted) {
+        C.set({ greeted: true, seen: [...new Set([...seen, ...earnedNow.map(x => x.id)])] });
+        if (unseen.length) toast(`Welcome back! Your ${S.last} cleared levels already unlocked ${unseen.length} cosmetic${unseen.length === 1 ? "" : "s"}.`, { label: "Open collection", run: openCollection });
+      } else if (unseen.length && !document.querySelector("dialog[open]")) {
+        FX.markSeen(unseen.map(x => x.id));
+        toast(`Unlocked: ${unseen.map(x => x.name).slice(0, 3).join(", ")}${unseen.length > 3 ? "…" : ""}`, { label: "Open collection", run: openCollection });
+      }
+    }, 700);
+  }
+
+  window.BoucheUI = {
+    progress(d) { buildTools(); renderProgress(); checkUnseen(); },
+    board() { renderProgress(); },
+    afterWin() { renderProgress(); },
+    openCollection, openSettings, openMap, playFinale, toast
+  };
+  C.onChange(() => { syncTools(); renderProgress(); });
+  buildTools();
+})();

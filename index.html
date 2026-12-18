@@ -364,6 +364,7 @@
     .actions button { font-size: 12px; padding: 7px 8px; gap: 4px; }
   }
 </style>
+<link rel="stylesheet" href="assets/bd-fx.css?v=1">
 </head>
 <body data-view="welcome">
 
@@ -516,6 +517,11 @@
 
 <script src="leaderboard-config.js?v=2"></script>
 <script src="assets/region-palette.js?v=1"></script>
+<!-- Cosmetic layer: looks, sounds, collection. Optional: the game runs the same without it. -->
+<script src="assets/bd-cosmetics.js?v=1"></script>
+<script src="assets/bd-audio.js?v=1"></script>
+<script src="assets/bd-fx.js?v=1"></script>
+<script src="assets/bd-ui.js?v=1"></script>
 <script>
 "use strict";
 // 600 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
@@ -559,6 +565,10 @@ let BOARDS = [], STARTERS = new Map();      // boardId -> starter face cells (Le
 const boardFor = (run, level) => BOARDS[run.order[level - 1] - 1];
 const boardIdOf = L => L.boardId || "board-" + String(L.level).padStart(3, "0");
 const akey = (run, level) => boardIdOf(boardFor(run, level));
+
+// ---------- cosmetic layer bridge ----------
+// The effects only listen. Any error there is contained so it can never affect play.
+function fx(type, d) { try { if (window.BoucheFX) BoucheFX.emit(type, d); } catch (e) { console.warn("effects:", e); } }
 
 // ---------- per-board state ----------
 let b, boardId, n, g, sol, tiles, undo = [], hot = -1, cur = 0, buttons = [], hintBusy = false;
@@ -764,6 +774,7 @@ function start() {
     return btn;
   });
   roving();
+  fx("board", { level: s.level, theme: b.theme, n, g, buttons, grid, done });
 
   const lvn = document.createElement("b"); lvn.textContent = s.level;
   $("lv").replaceChildren("Level ", lvn);
@@ -800,7 +811,7 @@ function cellAt(x, y) {
 
 function dragMark(i) {
   if (i < 0 || tiles[i] !== EMPTY || givens.has(i)) return false;
-  tiles[i] = MARK; drag.changes.push([i, EMPTY]); return true;
+  tiles[i] = MARK; drag.changes.push([i, EMPTY]); fx("mark", { i, drag: true }); return true;
 }
 
 function dragDown(e) {
@@ -915,6 +926,7 @@ function act(i, v) {
     undo = undo.map(move => move.filter(([cell]) => cell !== i)).filter(move => move.length);
   } else undo.push([[i, was]]);
   hot = -1;
+  if (v === FACE_T) fx("correct", { i }); else if (v === MARK) fx("mark", { i });
   const where = "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1);
   const msg = v === FACE_T ? "Bouche locked in at " + where + "." : v === MARK ? where + " marked." : where + " cleared.";
   paint(msg);
@@ -929,7 +941,8 @@ function wrongFace(i) {
   const btn = buttons[i];
   btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
   setTimeout(() => btn.classList.remove("wrong"), 800);
-  if (lives === 0) { pauseClock(); paint(OUT_MSG); store(); showLose(); return; }
+  fx("wrong", { i, lives });
+  if (lives === 0) { fx("lose"); pauseClock(); paint(OUT_MSG); store(); showLose(); return; }
   else paint("No Bouche at " + cellName(i) + ". You lost a life: " + lives + " of " + LIVES + " left.");
   store();
 }
@@ -941,6 +954,7 @@ function doRestart() {
   if (!out()) return;
   tiles = freshTiles(); lives = LIVES; done = false; base = 0; undo = []; wrongSquares.clear();   // same starter faces
   running = false; resumeClock();
+  fx("restart");
   paint("Level " + s.level + " restarted. Three lives."); store();
   buttons[cur].focus();
 }
@@ -1017,7 +1031,7 @@ function paint(msg) {
     msg = s.level === LAST ? "Campaign complete. You cleared all " + LAST + " levels!"
         : s.last > before ? "Level " + s.level + " complete! Level " + (s.level + 1) + " unlocked."
         : "Level " + s.level + " complete again. Progress unchanged.";
-    showWin(s.level);                // only on a fresh solve; loading a solved board never gets here
+    showWin(s.level, before);        // only on a fresh solve; loading a solved board never gets here
   }
 
   // The revealed tile stays outlined until a face is on it.
@@ -1062,6 +1076,7 @@ function paint(msg) {
     msg = (msg ? msg + " " : "") + bad.size + " faces break a rule: " + [...kinds].join(", ") + ".";
   }
   if (msg !== undefined) say(msg);
+  fx("paint", { done, lives });
 }
 
 function score() {
@@ -1078,12 +1093,24 @@ function score() {
   $("progn").textContent = s.last;
   $("progof").textContent = "/ " + LAST + " cleared";
   $("progbar").style.width = (100 * s.last / LAST) + "%";
+  fx("progress", { last: s.last, LAST });
 }
 
 // ---------- win popup ----------
 let winBack = null;                 // where focus goes when the popup is dismissed
-function showWin(level) {
-  const d = $("win"), last = level >= LAST;
+function showWin(level, before = level) {
+  const d = $("win"), last = level >= LAST, fresh = s.last > before;
+  const info = { level, fresh, prevLast: before, last: s.last, flawless: wrongSquares.size === 0 && lives === LIVES };
+  // The first clear of the final level gets the finale instead of the ordinary popup.
+  if (last && fresh && window.BoucheFX && BoucheFX.finale) {
+    if (d.open) d.close();
+    try {
+      BoucheFX.finale({ fresh: true, back: buttons[cur] || null,
+        onBrowse: () => window.BoucheUI && BoucheUI.openMap(), onCollection: () => window.BoucheUI && BoucheUI.openCollection() });
+      fx("win", Object.assign({ finale: true }, info));
+      return;
+    } catch (e) { console.warn("effects:", e); }
+  }
   $("winh").textContent = last ? "Campaign complete!" : "Level complete!";
   $("wintext").textContent = "Level " + level + " cleared." + (last ? " You cleared all " + LAST + " levels." : "");
   $("winnext").hidden = last;
@@ -1092,6 +1119,7 @@ function showWin(level) {
   if (d.open) d.close();
   d.showModal();
   (last ? $("winstay") : $("winnext")).focus({ preventScroll: true });
+  fx("win", info);
 }
 function closeWin(advance) {
   const d = $("win");
@@ -1109,6 +1137,7 @@ function showLose() {
   if (d.open) d.close();
   d.showModal();
   $("loseretry").focus({ preventScroll: true });
+  fx("dialog");
 }
 function closeLose(retry) {
   const d = $("lose");
@@ -1118,7 +1147,7 @@ function closeLose(retry) {
   const to = !$("restart").hidden ? $("restart") : buttons[cur];
   if (to && to.isConnected) to.focus({ preventScroll: true });
 }
-const anyPopup = () => $("win").open || $("lose").open;
+const anyPopup = () => !!document.querySelector("dialog[open]");
 function nextLevel() { if (done && s.level < LAST) { goLevel(s.level + 1); buttons[0].focus(); } }
 
 function goLevel(l) {
@@ -1159,7 +1188,7 @@ function wire() {
   $("showtime").onchange = e => { m.showTime = e.target.checked; save(); tickTime(); };
 
   const grid = $("grid");
-  grid.addEventListener("pointerdown", e => { touchDown(e); dragDown(e); });
+  grid.addEventListener("pointerdown", e => { touchDown(e); dragDown(e); fx("pointer", { e }); });
   // The click fired by a drag's release (on a square or on the grid) is not a tap,
   // and a touch tap was already handled when the finger lifted.
   grid.addEventListener("click", e => {
@@ -1287,6 +1316,7 @@ async function boot() {
   $("name").value = m.name;
   $("showtime").checked = m.showTime;
   wire();
+  fx("boot", { last: s.last, LAST });
   // In-game zoom is gone: everyone plays the fit-to-screen board. An old
   // "zoom" preference is dropped from the saved settings on the next save.
   start();                          // the board is ready behind the lobby; its clock waits
@@ -1346,7 +1376,7 @@ function lobbyMsg(t) { lobbyNote = t || ""; $("lobbymsg").textContent = lobbyNot
 function enterGame({ push = true } = {}) {
   if (!canPlay() || !tiles) return;
   lobbyMsg("");
-  view = "game"; document.body.dataset.view = "game";
+  view = "game"; document.body.dataset.view = "game"; fx("view", { view });
   if (push && location.hash !== "#play") history.pushState({ v: "game" }, "", "#play");
   resumeClock(); tickTime(); paint();
   scrollTo(0, 0);
@@ -1361,7 +1391,7 @@ function leaveGame({ msg = "", history: hist = true } = {}) {
     if ($("lose").open) $("lose").close();
     pauseClock(); store();
   }
-  view = "welcome"; document.body.dataset.view = "welcome";
+  view = "welcome"; document.body.dataset.view = "welcome"; fx("view", { view });
   if (hist && location.hash === "#play") {
     if (history.state && history.state.v === "game") history.back();
     else history.replaceState(null, "", location.pathname + location.search);
