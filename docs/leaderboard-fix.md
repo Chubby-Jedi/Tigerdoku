@@ -1,6 +1,6 @@
 # Leaderboard fix: hide only "New player" and blank names
 
-Status: **prepared, not run.** Nothing here has touched the live database. Run it only after approval.
+Status: **applied to the live database on 2026-12-18** (run by Mike in the SQL editor). Live board afterwards: ChubbyJedi 1000, sandbug 25, Tester 11, Bigbootyjudy 4, ranked 1–4, with no placeholder or blank names. Rollback still available (below).
 
 ## Diagnosis
 
