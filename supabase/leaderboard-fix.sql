@@ -10,9 +10,10 @@
 --   * Ranks are counted among eligible players only: no gaps where hidden players were.
 --     Ties keep the existing rule (two players on the same level share a rank; the next rank
 --     skips, like 1, 1, 3). bd_me_run's rank uses the same rule, so it matches the board.
---   * bd_private.is_placeholder_name also treats unusual spaces (non-breaking, zero-width)
---     as spaces, so "New player" typed with odd spacing, or an invisible-only name, still
---     counts as no nickname. bd_set_name already uses it, so it refuses those too.
+--   * bd_private.is_placeholder_name is created (the live database didn't have it: inspection
+--     on 2026-12-18) or updated. It also treats unusual spaces (non-breaking, zero-width) as
+--     spaces, so "New player" typed with odd spacing, or an invisible-only name, still counts as
+--     no nickname. Private: no one but the database owner can call it directly.
 --
 -- WHAT IT DOES NOT TOUCH
 --   Tables, rows, progress, levels, hints, names, the 1000-level campaign, bd_submit_run (proof

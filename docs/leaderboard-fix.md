@@ -13,6 +13,28 @@ Status: **prepared, not run.** Nothing here has touched the live database. Run i
   - Both would show on the board as "New player" or as an empty row. The fix closes both gaps.
 - **What I could not check:** I can't reach the live database from here, so I haven't seen the live function text myself. That's why there's a read-only step first, and why the migration saves whatever is live before replacing it.
 
+## Live inspection (2026-12-18, query 1)
+
+| Function | Hide marker | Quoted ID |
+|---|---|---|
+| `bd_leaderboard_run(text,integer)` | **true** | false |
+| `bd_leaderboard(integer)` | false | false |
+| `bd_me_run(text)` | false | false |
+| `bd_set_name(text)` | false | false |
+| `bd_private.clean_name(text)` | false | false |
+| `bd_private.is_placeholder_name(text)` | **does not exist** | |
+
+What this means:
+
+- **The filter is only in `bd_leaderboard_run`.** It doesn't write the player IDs as quoted text, so it identifies them some other way. That doesn't matter, because the fix replaces the whole function.
+- **`nickname-required.sql` was never fully applied on live.** The live board must be catching "New player" some other way.
+- **The server doesn't refuse "New player" as a nickname.** Live `bd_set_name` can't be using the rule, because the function doesn't exist. The page does refuse it. The fix leaves `bd_set_name` alone, and the board hides those names either way.
+- **The fingerprints don't match any repo version.** Not even `clean_name` matches, and its text is identical in every repo file. So they can't tell us which version is live; the backup step makes that unnecessary.
+- **The fix now has two local test setups:**
+  - `SHAPE=live`: no `is_placeholder_name`, and a hide filter that doesn't use quoted IDs. 43/43.
+  - the repo's own chain. 44/44.
+- **In the live setup, the current function leaks some names.** Before the fix, the board shows a "New player" typed with a non-breaking space, a blank name, and an invisible-only name. After the fix, none of them show.
+
 ## Files
 
 | File | What it is |
@@ -20,12 +42,12 @@ Status: **prepared, not run.** Nothing here has touched the live database. Run i
 | `supabase/leaderboard-inspect.sql` | **Read-only.** Lists the leaderboard functions and whether any still has a hide block or a hard-coded ID. Shows the live function text, everyone with progress by name only (with a placeholder flag), and what the public board returns now. |
 | `supabase/leaderboard-fix.sql` | The migration. One `DO` statement: it all applies or nothing does. |
 | `supabase/rollback-leaderboard-fix.sql` | Restores the exact function text saved by the fix. |
-| `supabase/tests/leaderboard-fix-test.cjs` | Local test (43 checks) on a disposable copy of the production schema with the hide filter reproduced. |
+| `supabase/tests/leaderboard-fix-test.cjs` | Local test on a disposable database with the hide filter reproduced: `SHAPE=live` (as inspected, 43 checks) and the repo chain (44 checks). |
 
 ## What the migration does
 
 1. **Checks** that the expected functions exist, and records the board count and a fingerprint of `bd_submit_run`.
-2. **Backs up** the current live text of `bd_leaderboard`, `bd_leaderboard_run`, `bd_me_run` and `bd_private.is_placeholder_name`.
+2. **Backs up** the current live text of `bd_leaderboard`, `bd_leaderboard_run`, `bd_me_run` (and `bd_private.is_placeholder_name` if it exists; on live it doesn't, so the fix creates it).
    - The backup goes into `bd_private.function_backups` under the label `leaderboard-fix-v1`.
    - The table is private, has RLS on, and nobody but you can read it.
    - A re-run never overwrites the first backup.
@@ -61,7 +83,7 @@ Status: **prepared, not run.** Nothing here has touched the live database. Run i
    - Query 1 should show `false` for both flags on every function.
    - Query 4 should list everyone in query 3 whose `placeholder` is false.
 
-**Rollback:** paste `supabase/rollback-leaderboard-fix.sql` and run it. It restores the saved text exactly, including the old hide block, and changes no data.
+**Rollback:** paste `supabase/rollback-leaderboard-fix.sql` and run it. It restores the saved text exactly, including the old hide block, and changes no data. The `is_placeholder_name` function the fix created stays in place: nothing restored uses it, and only the database owner can call it.
 
 ## Front end: lighter, livelier standings
 

@@ -1,6 +1,8 @@
 -- BoucheDoku: undo supabase/leaderboard-fix.sql.
 -- Restores the exact function text saved before the fix (label 'leaderboard-fix-v1'),
--- including any account filter that was there. Changes no tables or rows. One statement:
+-- including any account filter that was there. Changes no tables or rows.
+-- bd_private.is_placeholder_name stays if the fix created it: nothing restored uses it, and
+-- no one but the database owner can call it. One statement:
 -- paste the whole file into the Supabase SQL editor and click Run once.
 
 do $rollback$
