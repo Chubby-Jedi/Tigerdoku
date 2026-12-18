@@ -11,7 +11,7 @@
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false, addEventListener() {} };
 
   // ---------- state shared with bd-ui.js ----------
-  const S = { level: 1, last: 0, LAST: 600, theme: "", n: 0, g: [], buttons: [], grid: null, done: false, view: "welcome", combo: 0, perfectRun: true };
+  const S = { level: 1, last: 0, LAST: 1000, theme: "", n: 0, g: [], buttons: [], grid: null, done: false, view: "welcome", combo: 0, perfectRun: true };
   const mode = () => (C.prefs.fx || (RM.matches ? "reduced" : "full"));
   const on = () => mode() !== "off";
   const full = () => mode() === "full";
@@ -130,21 +130,16 @@
   })();
 
   // ---------- board decorations ----------
-  let layer = null, regionSvg = null, regionPaths = [], pending = [], cheerPending = false;
+  let layer = null, pending = [], cheerPending = false;
   function decorateBoard() {
     const { grid, n, g } = S;
     if (!grid) return;
     // DESIGN RULE: NO REGION OUTLINES. Regions are told apart by their colors alone; the only
     // lines on the board are the thin, uniform white grid lines between squares (index.html .cell).
-    // This overlay holds nothing but the brief gold fill that pulses when a region is completed.
-    regionPaths = [];
-    g.forEach((reg, i) => { regionPaths[reg] = (regionPaths[reg] || "") + `M${i % n} ${(i / n) | 0}h1v1h-1z`; });
-    regionSvg = document.createElementNS(NS, "svg");
-    regionSvg.setAttribute("class", "bd-regions"); regionSvg.setAttribute("aria-hidden", "true");
-    regionSvg.setAttribute("viewBox", `0 0 ${n} ${n}`); regionSvg.setAttribute("preserveAspectRatio", "none");
-
+    // Nothing is drawn over the board for regions: the completion pulse tints the region's own
+    // squares (pulseRegion), so it can never leave a seam or edge line either.
     layer = document.createElement("div"); layer.className = "bd-layer"; layer.setAttribute("aria-hidden", "true");
-    grid.append(regionSvg, layer);
+    grid.append(layer);
     // Colorblind patterns (shown only when the option is on).
     S.buttons.forEach((b, i) => b.style.setProperty("--pat", "var(--pat" + (g[i] % 12) + ")"));
     if (on()) { grid.classList.remove("bd-enter"); void grid.offsetWidth; grid.classList.add("bd-enter"); }
@@ -162,11 +157,10 @@
     }
   }
   function pulseRegion(reg) {
-    if (!on() || !regionSvg || !regionPaths[reg]) return;
-    const p = document.createElementNS(NS, "path");
-    p.setAttribute("class", "pulse"); p.setAttribute("d", regionPaths[reg]);
-    regionSvg.insertBefore(p, regionSvg.firstChild);
-    setTimeout(() => p.remove(), 1000);
+    if (!on()) return;
+    const cells = S.buttons.filter((b, i) => S.g[i] === reg);
+    cells.forEach(b => { b.classList.remove("bd-gold"); void b.offsetWidth; b.classList.add("bd-gold"); });
+    setTimeout(() => cells.forEach(b => b.classList.remove("bd-gold")), 950);
   }
   function ripple(e) {
     if (!on() || !layer || !S.grid) return;
@@ -261,6 +255,93 @@
     500: { id: "legendary", name: "Legendary", c: ["#ff9f1c", "#ffd84a", "#ff3d6e"], msg: ["Five hundred. Bards are writing songs. They're mostly about the beard.", "Legendary! Tell your friends. They won't believe you."] },
     550: { id: "mythic", name: "Mythic", c: ["#34d399", "#a78bfa", "#f472b6"], msg: ["550. Scholars debate whether you are real.", "Mythic tier! Fifty more and they'll name a region after you."] }
   };
+  // Beyond 600: milestone tiers for 650-950 (from the 1000-level expansion). 600 and 1000 get finales.
+  Object.assign(TIERS, {
+  "650": {
+    "id": "racer",
+    "name": "Turbo Racer",
+    "msg": [
+      "Pole position. No speed limit."
+    ],
+    "c": [
+      "#ff5381",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "700": {
+    "id": "reef",
+    "name": "Reef Diver",
+    "msg": [
+      "A pearl from the seventh sea."
+    ],
+    "c": [
+      "#81f7ff",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "750": {
+    "id": "kitsune",
+    "name": "Ember Fox",
+    "msg": [
+      "Two ears. Nine lives in spirit."
+    ],
+    "c": [
+      "#ff844d",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "800": {
+    "id": "lunar",
+    "name": "Moon Keeper",
+    "msg": [
+      "Keeper of the midnight orbit."
+    ],
+    "c": [
+      "#a481ff",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "850": {
+    "id": "bloom",
+    "name": "Lotus Sage",
+    "msg": [
+      "A rare bloom above the clouds."
+    ],
+    "c": [
+      "#ff87bf",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "900": {
+    "id": "stormlord",
+    "name": "Storm Lord",
+    "msg": [
+      "Thunder in both ears."
+    ],
+    "c": [
+      "#5ad5ff",
+      "#553799",
+      "#fff6c4"
+    ]
+  },
+  "950": {
+    "id": "phoenix",
+    "name": "Solar Phoenix",
+    "msg": [
+      "Born again in a blaze of gold."
+    ],
+    "c": [
+      "#ff6741",
+      "#553799",
+      "#fff6c4"
+    ]
+  }
+});
   const FLAIR = ["Bouche-tiful.", "The beard approves.", "Not a single face out of place.", "Regions: handled.", "Smooth as a fresh trim.",
     "Big brain energy.", "Chef's kiss.", "Clean sweep.", "That's how it's done.", "Another one for the trophy shelf.", "Neat. Very neat.", "The grid never stood a chance."];
   let winVariant = 0;
@@ -316,6 +397,12 @@
         box.append(eq);
       }
       parade.after(box);
+      // Beyond-600 rewards get a legendary reveal: glowing frame and a star burst from the new face.
+      if (newly.some(x => x.level > 600)) {
+        box.classList.add("bd-legend");
+        setTimeout(() => { const pv = box.querySelector(".bd-preview"); if (!pv) return; const r = pv.getBoundingClientRect();
+          fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 40, colors: (tier ? tier.c : []).concat(["#fff6c4", "#ffd84a"]), speed: 320, shape: "star", size: 5, g: 160, life: 1.1 }); }, 650);
+      }
       markSeen(newly.map(x => x.id));
       setTimeout(() => A.play("unlock"), tier ? 900 : 450);
     }
@@ -333,32 +420,47 @@
     cheerPending = true;
   }
 
-  // ---------- finale ----------
+  // ---------- finales: Champion (Level 600) and Supernova Sovereign (Level 1000) ----------
+  // Which finale (if any) a FIRST clear of this level earns. Replays never trigger one.
+  function finaleTier(level, LAST) {
+    if (level === LAST && LAST >= 1000) return "nova";
+    if (level === 600 || level === LAST) return "champion";
+    return null;
+  }
+  function novaTrophySVG() {
+    return `<svg class="bd-trophy t-nova" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs>
+      <linearGradient id="bdgnova" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".35" stop-color="#ffd84a"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+      <radialGradient id="bdgcosmos" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#ff9ae8"/><stop offset=".35" stop-color="#7c5cff"/><stop offset=".75" stop-color="#2a1a6e"/><stop offset="1" stop-color="#120a33"/></radialGradient></defs>
+      <g class="rays" stroke="#ffd84a" stroke-width="4" stroke-linecap="round" opacity=".7">${Array.from({ length: 16 }, (_, k) => { const t = k * Math.PI / 8; return `<path d="M${100 + Math.cos(t) * 74} ${86 + Math.sin(t) * 74}L${100 + Math.cos(t) * 94} ${86 + Math.sin(t) * 94}"/>`; }).join("")}</g>
+      <ellipse class="orbit" cx="100" cy="80" rx="88" ry="22" fill="none" stroke="#7df9ff" stroke-width="2.5" stroke-dasharray="6 8" opacity=".8"/>
+      <path d="M56 34h88v36c0 32-19 52-44 52S56 102 56 70Z" fill="url(#bdgcosmos)" stroke="url(#bdgnova)" stroke-width="6"/>
+      <path d="M56 46H34c0 28 11 38 28 40M144 46h22c0 28-11 38-28 40" fill="none" stroke="url(#bdgnova)" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="80" cy="56" r="2.2" fill="#fff"/><circle cx="118" cy="48" r="1.6" fill="#fff"/><circle cx="104" cy="96" r="1.8" fill="#fff"/><circle cx="126" cy="78" r="1.4" fill="#fff"/>
+      <path d="M100 52l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#fff6c4" opacity=".95"/>
+      <path d="M89 120h22v22H89z" fill="#b8860b"/><rect x="62" y="142" width="76" height="16" rx="4" fill="url(#bdgnova)"/><rect x="50" y="156" width="100" height="20" rx="6" fill="#2a1a6e" stroke="url(#bdgnova)" stroke-width="3"/>
+      <text x="100" y="171" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="15" fill="#ffd84a">1000</text>
+      <path class="shine" d="M68 40l14 0-22 64-8-10Z" fill="#fff" opacity=".4"/></svg>`;
+  }
+  const FINALES = {
+    champion: { face: "champion", trophy: () => trophySVG({ id: "ultimate", c: ["#ffd84a", "#a87412", "#fff6c4"] }, "600"),
+      h: "YOU DID IT!", sub: "600 LEVELS. ONE LEGEND.", desc: "YOU ARE THE ULTIMATE BOUCHEDOKU CHAMPION!",
+      badge: "Champion badge earned · Ultimate Champion Bouche unlocked", sound: "finale",
+      colors: ["#ffd84a", "#fff6c4", "#ffb000", "#ffffff", "#ff7ab6", "#7df9ff"], rockets: 9, rain: 170, ms: 6200 },
+    nova: { face: "nova", trophy: novaTrophySVG,
+      h: "1,000 LEVELS CONQUERED!", sub: "YOU ARE THE SUPERNOVA SOVEREIGN!", desc: "THE ULTIMATE BOUCHEDOKU LEGEND.",
+      badge: "Sovereign badge earned · Supernova Sovereign Bouche unlocked", sound: "nova",
+      colors: ["#ffd84a", "#fff6c4", "#b388ff", "#7df9ff", "#ff9ae8", "#ffffff"], rockets: 16, rain: 260, ms: 8500 }
+  };
   let finaleDlg = null, finaleTimers = [];
-  function finale({ fresh = true, onBrowse, onCollection, back } = {}) {
+  function finale({ tier = "champion", fresh = true, onBrowse, onCollection, onContinue, nextLevel = 0, back } = {}) {
+    const F = FINALES[tier] || FINALES.champion;
+    stopFinale();
     if (!finaleDlg) {
       finaleDlg = document.createElement("dialog");
-      finaleDlg.id = "bd-finale"; finaleDlg.className = "win bd-finale";
+      finaleDlg.id = "bd-finale";
       finaleDlg.setAttribute("aria-labelledby", "bdfh"); finaleDlg.setAttribute("aria-describedby", "bdfd");
-      const tier = { id: "ultimate", c: ["#ffd84a", "#a87412", "#fff6c4"] };
-      finaleDlg.innerHTML = `<button type="button" class="bd-skip" id="bdfskip">Skip animation</button>
-        <div class="bd-fstage" aria-hidden="true">${trophySVG(tier, "600")}<span class="bd-fface"></span></div>
-        <h2 id="bdfh" class="bd-goldtxt">YOU DID IT!</h2>
-        <p class="bd-fsub">600 LEVELS. ONE LEGEND.</p>
-        <p id="bdfd" class="bd-fdesc">YOU ARE THE ULTIMATE BOUCHEDOKU CHAMPION!</p>
-        <div class="bd-champ"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 3l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#ffd84a" stroke="#a87412" stroke-width="2"/></svg><span>Champion badge earned · Ultimate Champion Bouche unlocked</span></div>
-        <div class="btns"><button type="button" class="primary" id="bdfview">View completed board</button>
-        <button type="button" class="secondary" id="bdfbrowse">Browse levels</button>
-        <button type="button" class="secondary" id="bdfcos">View cosmetics</button></div>`;
       document.body.append(finaleDlg);
-      const champ = C.SKINS.find(s => s.id === "champion");
-      finaleDlg.querySelector(".bd-fface").append(C.preview(champ, 92));
-      const close = () => { stopFinale(); finaleDlg.close(); };
-      finaleDlg.querySelector("#bdfskip").onclick = () => { stopFinale(); finaleDlg.querySelector("#bdfview").focus(); };
-      finaleDlg.querySelector("#bdfview").onclick = close;
-      finaleDlg.querySelector("#bdfbrowse").onclick = () => { close(); (finaleDlg._browse || (() => {}))(); };
-      finaleDlg.querySelector("#bdfcos").onclick = () => { close(); (finaleDlg._coll || (() => {}))(); };
-      finaleDlg.addEventListener("cancel", e => { e.preventDefault(); close(); });
+      finaleDlg.addEventListener("cancel", e => { e.preventDefault(); stopFinale(); finaleDlg.close(); });
       finaleDlg.addEventListener("close", () => { stopFinale(); const to = finaleDlg._back; if (to && to.isConnected) to.focus({ preventScroll: true }); });
       finaleDlg.addEventListener("keydown", e => {
         if (e.key !== "Tab") return;
@@ -367,22 +469,86 @@
         f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
       });
     }
-    finaleDlg._browse = onBrowse; finaleDlg._coll = onCollection; finaleDlg._back = back || null;
-    document.querySelectorAll("dialog[open]").forEach(x => x.close());
-    finaleDlg.classList.toggle("bd-playing", on());
-    finaleDlg.querySelector("#bdfskip").hidden = !on();
-    finaleDlg.showModal();
-    finaleDlg.querySelector("#bdfview").focus({ preventScroll: true });
-    if (fresh) markSeen(["champion", ...C.SKINS.map(s => s.id), ...C.BACKDROPS.map(b => b.id)]);
-    fxc.mount();
-    const gold = ["#ffd84a", "#fff6c4", "#ffb000", "#ffffff", "#ff7ab6", "#7df9ff"];
-    fxc.rain(gold, 170, ["rect", "star", "rect", "circle"]);
-    if (on()) {
-      const shots = full() ? 9 : 2;
-      for (let k = 0; k < shots; k++) finaleTimers.push(setTimeout(() => fxc.rocket(rnd(0.15, 0.85) * innerWidth, pick([gold, ["#ff3d6e", "#ffd84a", "#fff"], ["#7df9ff", "#b388ff", "#fff"]])), 250 + k * 520));
-      finaleTimers.push(setTimeout(() => finaleDlg.classList.remove("bd-playing"), full() ? 6200 : 1500));
+    if (finaleDlg.open) finaleDlg.close();
+    finaleDlg.className = "win bd-finale" + (tier === "nova" ? " bd-nova" : "");
+    finaleDlg.dataset.tier = tier;
+    const cont = onContinue && nextLevel;
+    finaleDlg.innerHTML = `<button type="button" class="bd-skip" id="bdfskip">Skip animation</button>
+      <div class="bd-fstage" aria-hidden="true">${F.trophy()}<span class="bd-fface"></span></div>
+      <h2 id="bdfh" class="bd-goldtxt">${F.h}</h2>
+      <p class="bd-fsub">${F.sub}</p>
+      <p id="bdfd" class="bd-fdesc">${F.desc}</p>
+      <div class="bd-champ"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 3l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#ffd84a" stroke="#a87412" stroke-width="2"/></svg><span></span></div>
+      <div class="btns">
+        ${cont ? `<button type="button" class="primary" id="bdfcontinue">Continue to Level ${nextLevel}</button>` : ""}
+        <button type="button" class="${cont ? "secondary" : "primary"}" id="bdfview">${fresh ? "View completed board" : "Close"}</button>
+        <button type="button" class="secondary" id="bdfbrowse">Browse levels</button>
+        ${tier === "nova" ? `<button type="button" class="secondary" id="bdfequip">Equip Supernova Sovereign</button>` : ""}
+        <button type="button" class="secondary" id="bdfcos">View cosmetics</button></div>`;
+    finaleDlg.querySelector(".bd-champ span").textContent = F.badge;
+    const face = C.SKINS.find(s => s.id === F.face) || C.SKINS[0];
+    finaleDlg.querySelector(".bd-fface").append(C.preview(face, tier === "nova" ? 104 : 92));
+    finaleDlg._back = back || null;
+    const close = () => { stopFinale(); finaleDlg.close(); };
+    const $f = id => finaleDlg.querySelector("#" + id);
+    $f("bdfskip").onclick = () => { stopFinale(); ($f("bdfcontinue") || $f("bdfview")).focus(); };
+    $f("bdfview").onclick = close;
+    $f("bdfbrowse").onclick = () => { close(); (onBrowse || (() => {}))(); };
+    $f("bdfcos").onclick = () => { close(); (onCollection || (() => {}))(); };
+    if (cont) $f("bdfcontinue").onclick = () => { finaleDlg._back = null; close(); onContinue(); };
+    const eq = $f("bdfequip");
+    if (eq) {
+      const sync = () => { const on = C.prefs.skin === "nova" && !C.prefs.random; eq.textContent = on ? "Equipped ✓ (tap to unequip)" : "Equip Supernova Sovereign"; eq.setAttribute("aria-pressed", on ? "true" : "false"); };
+      eq.onclick = () => { const on = C.prefs.skin === "nova" && !C.prefs.random; C.set(on ? { skin: "original" } : { skin: "nova", random: false }); sync(); dressAll(); A.play(on ? "pop" : "unlock"); };
+      sync();
     }
-    A.play("finale");
+    document.querySelectorAll("dialog[open]").forEach(x => { if (x !== finaleDlg) x.close(); });
+    finaleDlg.classList.toggle("bd-playing", on());
+    $f("bdfskip").hidden = !on();
+    finaleDlg.showModal();
+    ($f("bdfcontinue") || $f("bdfview")).focus({ preventScroll: true });
+    if (fresh) markSeen(tier === "nova" ? ["nova", ...C.earned(C.SKINS, S.last).map(x => x.id)] : ["champion", ...C.earned(C.SKINS, S.last).map(x => x.id), ...C.earned(C.BACKDROPS, S.last).map(x => x.id)]);
+    if (fresh && S.LAST > 600) C.set({ announced1000: true });     // the finale already shows the way on
+    fxc.mount();
+    fxc.rain(F.colors, F.rain, tier === "nova" ? ["star", "star", "rect", "circle"] : ["rect", "star", "rect", "circle"]);
+    if (on()) {
+      const shots = full() ? F.rockets : 2;
+      const sets = tier === "nova" ? [F.colors, ["#b388ff", "#7df9ff", "#fff"], ["#ffd84a", "#ff9ae8", "#fff"], ["#7df9ff", "#ffd84a"]] : [F.colors, ["#ff3d6e", "#ffd84a", "#fff"], ["#7df9ff", "#b388ff", "#fff"]];
+      for (let k = 0; k < shots; k++) finaleTimers.push(setTimeout(() => fxc.rocket(rnd(0.12, 0.88) * innerWidth, pick(sets)), 250 + k * (tier === "nova" ? 430 : 520)));
+      if (tier === "nova" && full()) for (let k = 0; k < 3; k++) finaleTimers.push(setTimeout(() => fxc.rain(F.colors, 70, ["star"]), 2600 + k * 1800));
+      finaleTimers.push(setTimeout(() => finaleDlg.classList.remove("bd-playing"), full() ? F.ms : 1500));
+    }
+    A.play(F.sound);
+  }
+
+  // ---------- "THE ADVENTURE CONTINUES!" (shown once to players who'd already reached 600) ----------
+  let annDlg = null;
+  function announce({ onContinue, nextLevel = 601 } = {}) {
+    if (!annDlg) {
+      annDlg = document.createElement("dialog");
+      annDlg.id = "bd-announce"; annDlg.className = "win bd-announce";
+      annDlg.setAttribute("aria-labelledby", "bdah"); annDlg.setAttribute("aria-describedby", "bdad");
+      document.body.append(annDlg);
+      annDlg.addEventListener("keydown", e => {
+        if (e.key !== "Tab") return;
+        const f = [...annDlg.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); e.preventDefault();
+        f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      });
+    }
+    annDlg.innerHTML = `<h2 id="bdah" class="bd-goldtxt">THE ADVENTURE CONTINUES!</h2>
+      <div id="bdad"><p class="bd-fsub">400 NEW PUZZLES</p><p class="bd-fsub">8 NEW LEGENDARY REWARDS</p><p class="bd-fdesc">CAN YOU REACH LEVEL 1,000?</p></div>
+      <div class="bd-annfaces" aria-hidden="true"></div>
+      <p class="bd-annnote">Your progress, Champion badge and every reward you've earned are exactly where you left them.</p>
+      <div class="btns"><button type="button" class="primary" id="bdacont">Continue to Level ${nextLevel}</button><button type="button" class="secondary" id="bdalater">Not now</button></div>`;
+    const faces = annDlg.querySelector(".bd-annfaces");
+    C.SKINS.filter(x => x.level > 600).forEach((x, k) => { const p = C.preview(x, 44, !C.isEarned(x, S.last)); p.style.animationDelay = k * 70 + "ms"; p.title = x.name + " · Level " + x.level; faces.append(p); });
+    annDlg.querySelector("#bdacont").onclick = () => { annDlg.close(); (onContinue || (() => {}))(); };
+    annDlg.querySelector("#bdalater").onclick = () => annDlg.close();
+    C.set({ announced1000: true });
+    document.querySelectorAll("dialog[open]").forEach(x => x.close());
+    annDlg.showModal(); annDlg.querySelector("#bdacont").focus({ preventScroll: true });
+    fxc.mount(); fxc.rain(["#ffd84a", "#b388ff", "#7df9ff", "#fff"], 90, ["star", "rect"]);
+    A.play("unlock");
   }
   function stopFinale() { finaleTimers.forEach(clearTimeout); finaleTimers = []; fxc.clear(); if (finaleDlg) finaleDlg.classList.remove("bd-playing"); }
 
@@ -391,7 +557,7 @@
 
   // ---------- event router ----------
   const handlers = {
-    boot(d) { S.LAST = d.LAST || 600; S.last = d.last | 0; applyMode(); startIdle(); },
+    boot(d) { S.LAST = d.LAST || 1000; S.last = d.last | 0; applyMode(); startIdle(); },
     progress(d) { const prev = S.last; S.last = d.last | 0; S.LAST = d.LAST || S.LAST; if (S.last !== prev) ambient.update(); if (window.BoucheUI) BoucheUI.progress(d); },
     view(d) { S.view = d.view; if (d.view !== "game" && finaleDlg && finaleDlg.open) finaleDlg.close(); },
     board(d) {
@@ -435,5 +601,5 @@
   if (RM.addEventListener) RM.addEventListener("change", applyMode);
   document.addEventListener("visibilitychange", () => { if (document.hidden) fxc.clear(); });
 
-  window.BoucheFX = { particles: () => fxc.count(), emit, finale, stopFinale, state: S, burst: fxc.burst, rain: fxc.rain, mode, applyMode, markSeen, currentSkin, TIERS, trophySVG, dressAll };
+  window.BoucheFX = { particles: () => fxc.count(), emit, finale, finaleTier, announce, stopFinale, state: S, burst: fxc.burst, rain: fxc.rain, mode, applyMode, markSeen, currentSkin, TIERS, trophySVG, dressAll };
 })();

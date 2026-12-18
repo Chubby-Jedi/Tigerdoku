@@ -41,11 +41,17 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   const srv = await serve(); BASE = "http://127.0.0.1:" + srv.address().port;
   const browser = await chromium.launch();
 
-  // ---------- puzzle data untouched ----------
+  // ---------- puzzle data: Levels 1-600 untouched by the 1000-level expansion ----------
   const sha = b => crypto.createHash("sha256").update(b).digest("hex");
-  for (const f of ["campaign-v1.json", "campaign-mixed-v2.json", "campaign-expansion-v1.json", "starter-faces-v1.json"]) {
-    let base = null; try { base = execSync("git show pre-visual-upgrade:" + f, { cwd: ROOT, maxBuffer: 64e6 }); } catch { try { base = execSync("git show 48e83f6:" + f, { cwd: ROOT, maxBuffer: 64e6 }); } catch {} }
+  const atCheckpoint = f => { for (const c of ["pre-visual-upgrade", "48e83f6"]) { try { return execSync("git show " + c + ":" + f, { cwd: ROOT, maxBuffer: 64e6 }); } catch {} } return null; };
+  for (const f of ["campaign-v1.json", "campaign-mixed-v2.json", "starter-faces-v1.json"]) {
+    const base = atCheckpoint(f);
     ok(f + " identical to the pre-upgrade checkpoint", base && sha(base) === sha(fs.readFileSync(path.join(ROOT, f))));
+  }
+  {
+    const base = JSON.parse(atCheckpoint("campaign-expansion-v1.json")), now = JSON.parse(fs.readFileSync(path.join(ROOT, "campaign-expansion-v1.json"), "utf8"));
+    ok("expansion: Levels 101-600 identical to the 600-level release (every field)", base.levels.length === 500 && JSON.stringify(base.levels) === JSON.stringify(now.levels.slice(0, 500)) && base.campaign === now.campaign && base.start === now.start);
+    ok("expansion: Levels 601-1000 appended with their own IDs", now.end === 1000 && now.levels.length === 900 && now.levels.slice(500).every((L, i) => L.level === 601 + i && L.boardId === "expansion-" + (601 + i)));
   }
   const engine = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   ok("rules engine (solve/conflicts) text unchanged", /function solve\(g, n, limit = 2\) \{\n  const path = \[\], answers = \[\];/.test(engine) && /if \(dr <= 1 && dc <= 1\) why\.push\("touch"\);/.test(engine));
@@ -62,33 +68,54 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   await p.context().close();
 
   // ---------- existing players keep everything; cosmetics unlock retroactively ----------
-  const expectSkins = { 202: 7, 599: 14, 600: 15 }, expectBgs = { 202: 3, 599: 7, 600: 7 };
-  for (const L of [202, 599, 600]) {
-    const seed = fixture(L, Math.min(L + 1, 600));
+  // Saves exactly as the 600-level release wrote them (a 600 player's saved level is 600).
+  const TOTAL = await (async () => { const q = await open(browser, fixture(0, 1)); const n = await q.evaluate(() => BoucheCosmetics.SKINS.length); await q.context().close(); return n; })();
+  ok("collection now has 23 faces (15 original + 8 new)", TOTAL === 23, TOTAL);
+  const expectSkins = { 202: 7, 599: 14, 600: 15, 1000: 23 }, expectBgs = { 202: 3, 599: 7, 600: 7, 1000: 7 };
+  for (const [L, savedLevel] of [[202, 203], [599, 600], [600, 600], [1000, 1000]]) {
+    const seed = fixture(L, savedLevel);
     p = await open(browser, seed);
     st = await S(p);
     const after = JSON.parse(await raw(p, MIXED)), before = JSON.parse(seed[MIXED]);
-    ok(`Level ${L} player: last ${L}, level ${Math.min(L + 1, 600)} kept`, st.last === L && st.level === Math.min(L + 1, 600) && after.last === L);
+    ok(`Level ${L} player: ${L}/1000 cleared, current level ${savedLevel} kept`, st.last === L && st.level === savedLevel && after.last === L && (await p.textContent("#progof")) === "/ 1000 cleared" && (await p.textContent("#progn")) === String(L));
+    ok(`Level ${L} player: next level ${Math.min(L + 1, 1000)} is open, nothing beyond`, (await p.evaluate(() => Math.max(...[...document.querySelectorAll("#levelpick option")].map(o => +o.value)))) === Math.min(L + 1, 1000));
     ok(`Level ${L} player: saved attempt and settings kept`, after.attempts["board-001"] && after.attempts["board-001"].lives === 2 && after.attempts["board-001"].base === 12 && JSON.parse(await raw(p, META)).hints["board-001"] === 3 && JSON.parse(await raw(p, META)).name === "Test Player");
     ok(`Level ${L} player: save keys unchanged`, Object.keys(after).sort().join() === Object.keys(before).sort().join());
     const got = await p.evaluate(() => [BoucheCosmetics.earned(BoucheCosmetics.SKINS, s.last).length, BoucheCosmetics.earned(BoucheCosmetics.BACKDROPS, s.last).length]);
     ok(`Level ${L} player: ${expectSkins[L]} faces and ${expectBgs[L]} backdrops unlocked at once`, got[0] === expectSkins[L] && got[1] === expectBgs[L], got.join("/"));
     await p.waitForTimeout(900);
     ok(`Level ${L} player: one-time 'welcome back' notice with the count`, /already unlocked \d+ cosmetic/.test(await p.textContent(".bd-toast") || ""));
+    await p.waitForTimeout(900);
+    const ann = await p.evaluate(() => !!(document.getElementById("bd-announce") || {}).open);
+    if (L === 600) {
+      ok("Level 600 player: 'THE ADVENTURE CONTINUES!' appears once with 400 puzzles / 8 rewards / Level 1,000", ann && (await p.textContent("#bdah")) === "THE ADVENTURE CONTINUES!" && /400 NEW PUZZLES/.test(await p.textContent("#bd-announce")) && /8 NEW LEGENDARY REWARDS/.test(await p.textContent("#bd-announce")) && /CAN YOU REACH LEVEL 1,000\?/.test(await p.textContent("#bd-announce")));
+      ok("announcement: 'Continue to Level 601' focused; progress untouched", (await p.evaluate(() => document.activeElement.id)) === "bdacont" && (await p.textContent("#bdacont")) === "Continue to Level 601" && (await raw(p, MIXED)) === JSON.stringify(JSON.parse(await raw(p, MIXED))) && JSON.parse(await raw(p, MIXED)).last === 600);
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "cos-announce-600.png") });
+      await p.click("#bdalater"); await p.waitForTimeout(200);
+      ok("Level 600 player: Champion badge, crown and 'Watch the Level 600 finale' kept; finale NOT auto-played", await p.evaluate(() => document.documentElement.classList.contains("bd-champion")) && await p.isVisible(".bd-watch:not(.nova)") && !(await p.evaluate(() => (document.getElementById("bd-finale") || {}).open)));
+      ok("Level 600 player: Ultimate Champion Bouche still unlocked", await p.evaluate(() => BoucheCosmetics.isEarned(BoucheCosmetics.skinById("champion"), s.last)));
+    } else ok(`Level ${L} player: no 'adventure continues' announcement`, !ann);
     await p.click("#bd-tcoll"); await p.waitForTimeout(200);
     const cards = await p.evaluate(() => [...document.querySelectorAll("#bd-coll .bd-cards:not(.bd-bgs) .bd-card")].map(c => !c.classList.contains("locked")));
-    ok(`Level ${L} player: collection shows ${expectSkins[L]} unlocked of 15`, cards.length === 15 && cards.filter(Boolean).length === expectSkins[L]);
-    if (L === 600) {
-      ok("Level 600 player: champion badge, crown and 'Watch the finale' shown; finale NOT auto-played", await p.evaluate(() => document.documentElement.classList.contains("bd-champion")) && !(await p.evaluate(() => (document.getElementById("bd-finale") || {}).open)));
-      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "cos-collection-600.png") });
-    }
+    ok(`Level ${L} player: collection shows ${expectSkins[L]} unlocked of 23`, cards.length === 23 && cards.filter(Boolean).length === expectSkins[L]);
+    if (SHOTS && L === 600) await p.screenshot({ path: path.join(SHOTS, "cos-collection-600.png") });
+    if (SHOTS && L === 1000) await p.screenshot({ path: path.join(SHOTS, "cos-collection-1000.png") });
     if (L === 202 && SHOTS) await p.screenshot({ path: path.join(SHOTS, "cos-collection-202.png") });
     await p.keyboard.press("Escape");
-    await p.reload(); await p.waitForSelector(".cell"); await p.waitForTimeout(900);
-    ok(`Level ${L} player: refresh keeps progress; the notice doesn't repeat`, (await S(p)).last === L && !(await p.evaluate(() => document.querySelector(".bd-toast.show"))));
+    await p.reload(); await p.waitForSelector(".cell"); await p.waitForTimeout(2600);
+    ok(`Level ${L} player: refresh keeps progress; no notice or announcement repeats`, (await S(p)).last === L && !(await p.evaluate(() => document.querySelector(".bd-toast.show"))) && !(await p.evaluate(() => !!(document.getElementById("bd-announce") || {}).open)));
     ok(`Level ${L} player: no console errors or warnings`, p.errs.length === 0, p.errs.join(" | "));
     await p.context().close();
   }
+  // Announcement 'Continue to Level 601' from the Welcome screen goes straight into 601.
+  p = await open(browser, fixture(600, 600), { hash: "" });
+  await p.waitForSelector("#bd-announce[open]", { timeout: 6000 });
+  const m600 = await raw(p, MIXED);
+  await p.click("#bdacont"); await p.waitForTimeout(500);
+  st = await S(p);
+  ok("announcement Continue: into the game on Level 601, progress still 600", (await p.evaluate(() => document.body.dataset.view)) === "game" && st.level === 601 && st.last === 600 && JSON.parse(await raw(p, MIXED)).last === 600, JSON.stringify({ level: st.level, last: st.last }));
+  ok("announcement Continue: no errors", p.errs.length === 0, p.errs.join(" | "));
+  await p.context().close();
 
   // ---------- cosmetic choices never touch progress ----------
   p = await open(browser, fixture(202, 203));
@@ -163,24 +190,49 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
   ok("rewards: no errors", p.errs.length === 0, p.errs.join(" | "));
   await p.context().close();
 
+  // ---------- every new milestone reward (650-950 in the win popup, 1000 in its finale) ----------
+  const NEW = [[650, "racer", "Turbo Racer Bouche"], [700, "reef", "Reef Diver Bouche"], [750, "kitsune", "Ember Fox Bouche"], [800, "lunar", "Moon Keeper Bouche"],
+               [850, "bloom", "Lotus Sage Bouche"], [900, "stormlord", "Storm Lord Bouche"], [950, "phoenix", "Solar Phoenix Bouche"]];
+  for (const [L, id, name] of NEW) {
+    p = await open(browser, Object.assign(fixture(L - 1, L), { [COS]: JSON.stringify({ greeted: true, announced1000: true }) }));
+    ok(`before ${L}: ${name} shows locked with 'Clear Level ${L} to unlock'`, await p.evaluate(([id, L]) => !BoucheCosmetics.isEarned(BoucheCosmetics.skinById(id), s.last), [id, L]));
+    await p.click("#bd-tcoll"); await p.waitForTimeout(150);
+    ok(`before ${L}: collection card says 'Clear Level ${L} to unlock'`, (await p.locator("#bd-coll .bd-card.locked", { hasText: name }).textContent()).includes("Clear Level " + L + " to unlock"));
+    await p.keyboard.press("Escape");
+    await solve(p); await p.waitForTimeout(450);
+    ok(`first clear of ${L}: its own milestone celebration (t-${id})`, await p.evaluate(id => { const d = document.getElementById("win"); return d.open && d.classList.contains("bd-milestone") && d.classList.contains("t-" + id); }, id));
+    ok(`first clear of ${L}: legendary unlock reveal for ${name}`, await p.evaluate(() => !!document.querySelector("#win .bd-unlock.bd-legend")) && (await p.textContent("#win .bd-unlock")).includes(name));
+    ok(`${L}: Next level still focused and visible`, (await p.evaluate(() => document.activeElement.id)) === "winnext");
+    if (SHOTS && L === 750) await p.screenshot({ path: path.join(SHOTS, "cos-milestone-750.png") });
+    await p.click(".bd-equip");
+    ok(`${L}: 'Wear it' equips ${name}, progress ${L}`, (await p.evaluate(() => BoucheCosmetics.prefs.skin)) === id && JSON.parse(await raw(p, MIXED)).last === L);
+    ok(`${L}: no errors`, p.errs.length === 0, p.errs.join(" | "));
+    await p.context().close();
+  }
+  // Random unlocked faces include the new ones.
+  p = await open(browser, Object.assign(fixture(1000, 1000), { [COS]: JSON.stringify({ greeted: true, random: true }) }));
+  const picks = new Set(await p.evaluate(() => Array.from({ length: 400 }, (_, k) => BoucheCosmetics.skinFor(k + 1, 1000).id)));
+  ok("random unlocked face draws from all 23 at Level 1000 (new ones included)", picks.size >= 20 && ["racer", "nova", "phoenix"].every(x => picks.has(x)), [...picks].join(","));
+  await p.context().close();
+
   // ---------- level map ----------
   p = await open(browser, fixture(120, 121));
   await p.click(".bd-mapbtn"); await p.waitForTimeout(200);
   ok("level map opens on the current group (101–150), current and next marked", (await p.textContent("#bd-map .bd-tab.on")) === "101–150" && await p.isVisible("#bd-map .bd-lvl.next"));
   ok("level map: locked levels disabled, cleared ones enabled", await p.evaluate(() => { const b = [...document.querySelectorAll("#bd-map .bd-lvl")]; return b.find(x => x.textContent === "122").disabled && !b.find(x => x.textContent === "101").disabled; }));
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "cos-levelmap.png") });
-  await p.locator("#bd-map .bd-tab", { hasText: "51–100" }).click(); await p.locator("#bd-map .bd-lvl", { hasText: /^75$/ }).click(); await p.waitForTimeout(250);
+  await p.locator("#bd-map .bd-tab", { hasText: /^51–100$/ }).click(); await p.locator("#bd-map .bd-lvl", { hasText: /^75$/ }).click(); await p.waitForTimeout(250);
   st = await S(p);
   ok("level map: choosing 75 opens Level 75, progress unchanged", st.level === 75 && st.last === 120 && JSON.parse(await raw(p, MIXED)).last === 120);
   await p.context().close();
 
   // ---------- finale replay for a champion ----------
-  p = await open(browser, fixture(600, 600), { hash: "" });
+  p = await open(browser, Object.assign(fixture(600, 600), { [COS]: JSON.stringify({ announced1000: true }) }), { hash: "" });
   ok("champion lobby: 'Watch the finale' link", await p.isVisible(".bd-strip .bd-linkbtn.gold"));
   await p.click(".bd-strip .bd-linkbtn.gold"); await p.waitForTimeout(300);
   ok("lobby replay opens the finale, progress untouched", await p.evaluate(() => document.getElementById("bd-finale").open) && JSON.parse(await raw(p, MIXED)).last === 600);
   await p.click("#bdfcos"); await p.waitForTimeout(200);
-  ok("finale 'View cosmetics' opens the collection with all 15 faces unlocked", await p.evaluate(() => document.getElementById("bd-coll").open && document.querySelectorAll("#bd-coll .bd-cards:not(.bd-bgs) .bd-card:not(.locked)").length === 15));
+  ok("finale 'View cosmetics' opens the collection with all 15 faces up to 600 unlocked", await p.evaluate(() => document.getElementById("bd-coll").open && document.querySelectorAll("#bd-coll .bd-cards:not(.bd-bgs) .bd-card:not(.locked)").length === 15));
   await p.keyboard.press("Escape"); await p.click("#cta"); await p.waitForSelector(".cell"); await p.click(".bd-watch"); await p.waitForTimeout(250);
   await p.click("#bdfbrowse"); await p.waitForTimeout(200);
   ok("finale 'Browse levels' opens the level map", await p.evaluate(() => document.getElementById("bd-map").open && document.querySelectorAll("#bd-map .bd-lvl:not(:disabled)").length === 50));
@@ -226,10 +278,17 @@ async function solve(p, leave = 0) { const st = await S(p); const todo = st.sol.
 
   // ---------- mobile layout ----------
   for (const [name, opts] of [["390", { ...devices["iPhone 13"] }], ["320", { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
-    for (const hash of ["", "#play"]) {
-      p = await open(browser, fixture(202, 203), { opts, hash });
+    for (const [hash, L] of [["", 202], ["#play", 202], ["", 600], ["#play", 600], ["", 1000], ["#play", 1000]]) {
+      p = await open(browser, Object.assign(fixture(L, Math.min(L + 1, 1000)), { [COS]: JSON.stringify({ greeted: true, announced1000: true }) }), { opts, hash });
       const ov = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      ok(`${name} ${hash ? "game" : "welcome"}: no horizontal overflow, header tools visible`, ov <= 0 && await p.isVisible("#bd-tcoll") && await p.isVisible("#bd-tsound"), ov);
+      ok(`${name} ${hash ? "game" : "welcome"} (Level ${L} player): no horizontal overflow, header tools visible`, ov <= 0 && await p.isVisible("#bd-tcoll") && await p.isVisible("#bd-tsound"), ov);
+      if (L === 1000 && hash) {
+        await p.evaluate(() => BoucheFX.finale({ tier: "nova", fresh: false })); await p.waitForTimeout(400);
+        const fb = await p.locator("#bd-finale").boundingBox(), vp = p.viewportSize();
+        ok(`${name}: Supernova finale centered and on screen`, fb.x >= 0 && fb.x + fb.width <= vp.width + 1 && Math.abs(fb.x + fb.width / 2 - vp.width / 2) < 2, JSON.stringify(fb));
+        await p.keyboard.press("Escape");
+      }
+      if (L !== 202) { await p.context().close(); continue; }
       if (hash) {
         await p.click(".bd-mapbtn"); await p.waitForTimeout(200);
         const box = await p.locator("#bd-map").boundingBox(), vp = p.viewportSize();

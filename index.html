@@ -364,13 +364,13 @@
     .actions button { font-size: 12px; padding: 7px 8px; gap: 4px; }
   }
 </style>
-<link rel="stylesheet" href="assets/bd-fx.css?v=1">
+<link rel="stylesheet" href="assets/bd-fx.css?v=2">
 </head>
 <body data-view="welcome">
 
 <header class="bar">
   <p class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BoucheDoku</p>
-  <div class="barright"><span>The color-region puzzle</span><button type="button" class="lobbybtn" id="tolobby" aria-label="Back to Welcome and the leaderboard">← Welcome</button><span class="badge" id="badge">600 LEVELS</span></div>
+  <div class="barright"><span>The color-region puzzle</span><button type="button" class="lobbybtn" id="tolobby" aria-label="Back to Welcome and the leaderboard">← Welcome</button><span class="badge" id="badge">1000 LEVELS</span></div>
 </header>
 
 <main id="welcome" class="lobby" aria-labelledby="welh">
@@ -407,7 +407,7 @@
         <i class="star a">✦</i><i class="star b">✧</i><i class="star c">✦</i>
       </div>
       <div class="camp-text">
-        <p class="eyebrow" id="campn">600 puzzles</p>
+        <p class="eyebrow" id="campn">1000 puzzles</p>
         <h2 id="camph">Campaign</h2>
         <p id="camptext">Start the climb or pick up right where you left off.</p>
         <button type="button" class="cta" id="cta" aria-describedby="authnote" disabled><span class="ctatext">Checking sign-in…</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
@@ -447,7 +447,7 @@
   <aside aria-label="Campaign progress, rules and leaderboard">
     <section class="route" aria-labelledby="progh">
       <h2 class="eyebrow" id="progh">Campaign progress</h2>
-      <p class="big"><span id="progn">0</span> <small id="progof">/ 600 cleared</small></p>
+      <p class="big"><span id="progn">0</span> <small id="progof">/ 1000 cleared</small></p>
       <div class="track" aria-hidden="true"><i id="progbar"></i></div>
       <label class="jump" for="levelpick"><span>Jump to level</span><select id="levelpick"></select></label>
     </section>
@@ -518,14 +518,14 @@
 <script src="leaderboard-config.js?v=2"></script>
 <script src="assets/region-palette.js?v=1"></script>
 <!-- Cosmetic layer: looks, sounds, collection. Optional: the game runs the same without it. -->
-<script src="assets/bd-cosmetics.js?v=1"></script>
-<script src="assets/bd-audio.js?v=1"></script>
-<script src="assets/bd-fx.js?v=1"></script>
-<script src="assets/bd-ui.js?v=1"></script>
+<script src="assets/bd-cosmetics.js?v=2"></script>
+<script src="assets/bd-audio.js?v=2"></script>
+<script src="assets/bd-fx.js?v=2"></script>
+<script src="assets/bd-ui.js?v=2"></script>
 <script>
 "use strict";
-// 600 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
-// campaign-v1.json boards in campaign-mixed-v2.json's order, Levels 101-600
+// 1000 hand-checked boards in one fixed Mixed order: Levels 1-100 are the
+// campaign-v1.json boards in campaign-mixed-v2.json's order, Levels 101-1000
 // come from campaign-expansion-v1.json. Each board has a stable ID
 // ("board-095", "expansion-101"). Region IDs drive the rules; colors are presentation.
 const CATALOG = "bouchedoku-campaign-v1";
@@ -560,7 +560,7 @@ function saveRun(run) {
 function save() { saveRun(R); saveMeta(); }
 
 // Board for a level of a run, its stable ID, and the key its tiles are saved under.
-// Boards by number: 1-100 from campaign-v1.json, 101-600 from the expansion.
+// Boards by number: 1-100 from campaign-v1.json, 101-1000 from the expansion.
 let BOARDS = [], STARTERS = new Map();      // boardId -> starter face cells (Levels 1-25)
 const boardFor = (run, level) => BOARDS[run.order[level - 1] - 1];
 const boardIdOf = L => L.boardId || "board-" + String(L.level).padStart(3, "0");
@@ -658,7 +658,7 @@ function checkCampaign(c) {
   return checkBoards(c.levels, 1);
 }
 
-// Levels 101-600: appended after the 100 mixed levels, fixed order, own IDs.
+// Levels 101-1000: appended after the 100 mixed levels, fixed order, own IDs.
 function checkExpansion(x, o) {
   if (!x || x.campaign !== MIXED || !Array.isArray(x.levels) || x.start !== o.levels.length + 1 || x.end !== x.start + x.levels.length - 1) return "bad expansion file";
   const err = checkBoards(x.levels, x.start);
@@ -1101,11 +1101,14 @@ let winBack = null;                 // where focus goes when the popup is dismis
 function showWin(level, before = level) {
   const d = $("win"), last = level >= LAST, fresh = s.last > before;
   const info = { level, fresh, prevLast: before, last: s.last, flawless: wrongSquares.size === 0 && lives === LIVES };
-  // The first clear of the final level gets the finale instead of the ordinary popup.
-  if (last && fresh && window.BoucheFX && BoucheFX.finale) {
+  // The FIRST clear of Level 600 (Champion) or of the final level (Supernova) gets a finale
+  // instead of the ordinary popup. Level 600 still leads on: the finale offers Continue.
+  const tier = fresh && window.BoucheFX && BoucheFX.finaleTier ? BoucheFX.finaleTier(level, LAST) : null;
+  if (tier) {
     if (d.open) d.close();
     try {
-      BoucheFX.finale({ fresh: true, back: buttons[cur] || null,
+      BoucheFX.finale({ tier, fresh: true, back: buttons[cur] || null, nextLevel: last ? 0 : level + 1,
+        onContinue: last ? null : () => { nextLevel(); quietUntil = Date.now() + 500; },
         onBrowse: () => window.BoucheUI && BoucheUI.openMap(), onCollection: () => window.BoucheUI && BoucheUI.openCollection() });
       fx("win", Object.assign({ finale: true }, info));
       return;

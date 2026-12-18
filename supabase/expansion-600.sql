@@ -11,7 +11,17 @@
 -- archived original-order scores (players.last_level stays capped at 100).
 -- If anything doesn't line up it raises an error and the whole file rolls back.
 
+-- SUPERSEDED by expansion-1000.sql. Never run this file on a database that already has
+-- Levels 601-1000: the guard below stops it before anything changes.
+
 begin;
+
+do $$
+begin
+  if exists (select 1 from bd_private.campaign where level > 600) then
+    raise exception 'This database already has Levels 601-1000. Do not run expansion-600.sql again; nothing changed';
+  end if;
+end $$;
 
 alter table bd_private.campaign drop constraint if exists campaign_level_check;
 alter table bd_private.campaign add constraint campaign_level_check check (level between 1 and 600);

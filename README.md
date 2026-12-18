@@ -4,7 +4,7 @@ A color-region logic puzzle (this repo used to host TigerDoku, the daily 6×6 Su
 
 Place exactly one face in every row, every column and every color region. Faces can't touch, not even at a corner.
 
-- **600 fixed levels**, 5×5 up to 12×12. Solving a level unlocks the next one. No daily reset. Finishing Level 600 completes the campaign; it doesn't wrap or reset.
+- **1,000 fixed levels**, 5×5 up to 12×12. Solving a level unlocks the next one. No daily reset. Level 600 is the Champion milestone (its own finale, then on to 601); finishing Level 1,000 completes the campaign. It never wraps or resets. Details of the 600 → 1,000 expansion: [`docs/expansion-1000.md`](docs/expansion-1000.md).
 - **Starter faces on Levels 1–25.** New attempts on those levels begin with a few correct, locked faces (marked with a faint ring) so each one can be finished without guessing. They count toward the board, and Clear board, Undo, Restart and Hint leave them alone. Attempts started before they existed keep exactly what they had. Level 26 on is unassisted.
 - **One campaign, mixed sizes.** Sizes jump around instead of climbing: 5, 12, 7, 10, 12, 8, 11, 7, … The same fixed order for everyone.
 - **The original small-to-big order is retired.** Its saves (browser key `bouchedoku-campaign-v1`) and server scores are archived untouched, but never loaded, shown or counted as mixed clears. Returning players start the mixed campaign at Level 1 unless they've already played it.
@@ -18,7 +18,7 @@ Place exactly one face in every row, every column and every color region. Faces 
 - **One hint per board.** It outlines one correct tile. Undo, Clear board, reload or replay don't give it back, and a hint recorded on a board earlier still counts; signed in, the account remembers it across devices.
 - **Game Table layout:** charcoal page, board fit to the screen (no in-game zoom; browser pinch zoom still works), Undo / Hint / Clear board under the board, and campaign progress, the leaderboard and a folded How to play (below the leaderboard) in one sidebar, in that order on phones too.
 - **Welcome screen:** the site opens on "Welcome to BoucheDoku" with the full leaderboard (real top three highlighted, then the full list) and a campaign card. Anyone can read the standings; playing needs Google sign-in ("Sign in to play", then "Start campaign" or "Continue campaign"). Signed-in players must pick a nickname before their first board. The game lives at `#play`, and "← Welcome" in the header pauses the timer and returns to the lobby without losing marks.
-- **Look, sound and rewards:** animated faces, themed backgrounds, combos, milestone celebrations every 50 levels, a Level 600 finale, 15 unlockable faces and 7 backdrops (earned from progress you already have), synthesized sounds, and Full/Reduced/Off effects with a colorblind pattern option. All of it is a separate, optional layer (`assets/bd-*.js`, `assets/bd-fx.css`) that never writes the campaign save. Details, tests and rollback: [`docs/visual-upgrade.md`](docs/visual-upgrade.md).
+- **Look, sound and rewards:** animated faces, themed backgrounds, combos, milestone celebrations every 50 levels, a Champion finale at Level 600 and a Supernova finale at Level 1,000, 23 unlockable faces and 7 backdrops (earned from progress you already have), synthesized sounds, and Full/Reduced/Off effects with a colorblind pattern option. All of it is a separate, optional layer (`assets/bd-*.js`, `assets/bd-fx.css`) that never writes the campaign save. Details, tests and rollback: [`docs/visual-upgrade.md`](docs/visual-upgrade.md).
 - **Design rule: no region outlines.** The board never has black or dark lines between regions. The only lines are thin, uniform white grid lines between squares, and colors alone define regions. `tests/board-style.test.cjs` checks the real pixels on every board size.
 - Progress and the in-progress board are saved in your browser.
 
@@ -28,13 +28,13 @@ Place exactly one face in every row, every column and every color region. Faces 
 | --- | --- |
 | `index.html` | The game. |
 | `campaign-v1.json` | The 100 boards (`bouchedoku-campaign-v1`). Region IDs drive the rules; colors are presentation. Don't regenerate. A board's stable ID is its number here (`board-095` = the 95th). |
-| `campaign-expansion-v1.json` | Levels 101–600, appended to the mixed order in this fixed order. Board IDs `expansion-101` … `expansion-600`; on the server the board number is the level. |
+| `campaign-expansion-v1.json` | Levels 101–1000, appended to the mixed order in this fixed order. Board IDs `expansion-101` … `expansion-1000`; on the server the board number is the level. Levels 101–600 are unchanged from the 600-level release. |
 | `starter-faces-v1.json` | Starter faces for Levels 1–25, matched by board ID. Cell indexes are zero-based, row-major. |
 | `campaign-mixed-v2.json` | The fixed mixed-size order (`bouchedoku-campaign-mixed-v2`): `level` is the mixed position, `sourceLevel` the board number above. The page stops if it doesn't use every board exactly once with matching sizes. |
 | `assets/bouche-face.webp` | The face token. |
 | `tools/engine.cjs` | Reference solver and conflict checker. |
-| `tools/check-campaign.cjs` | Checks all 600 boards (one connected region per ID, exactly one solution, no duplicate layouts even rotated, mirrored or recolored, no back-to-back sizes), the mixed order, the starter faces (all correct, and the rest solvable by "only one square left" steps), and that the SQL files match the JSON. |
-| `tools/build-expansion-sql.cjs` | Generates `supabase/expansion-600.sql` from the expansion JSON. |
+| `tools/check-campaign.cjs` | Checks all 1,000 boards (one connected region per ID, exactly one solution, no duplicate layouts even rotated, mirrored or recolored, no back-to-back sizes), the mixed order, the starter faces (all correct, and the rest solvable by "only one square left" steps), and that the SQL files match the JSON. |
+| `tools/build-expansion-sql.cjs` | Generates `supabase/expansion-1000.sql` from the expansion JSON. |
 
 Run the board check with:
 
@@ -54,7 +54,8 @@ It switches on when `leaderboard-config.js` has a Supabase URL and anon key. Unt
 | --- | --- |
 | `supabase/schema.sql` | Tables and the original five functions (the retired original order, kept so its scores stay archived). |
 | `supabase/mixed-campaign.sql` | Add-on: mixed order, mixed progress, hint tracking, and the four functions the page uses. Run after the seed. |
-| `supabase/expansion-600.sql` | Add-on: Levels 101–600 (boards and order) and the cap raised to 600. Run after `mixed-campaign.sql`. Doesn't touch existing scores. |
+| `supabase/expansion-600.sql` | Historical add-on: Levels 101–600 and the cap raised to 600. Superseded; it refuses to run on a database that already has Levels 601+. |
+| `supabase/expansion-1000.sql` | Add-on: Levels 601–1000 and every cap raised to 1000. Run after `expansion-600.sql` (and `nickname-required.sql`). Checks that the server's 101–600 match first; never touches players, progress, hints or nicknames. See `docs/expansion-1000.md`. |
 | `supabase/nickname-required.sql` | Add-on: only players with a real nickname are listed ("New player" is hidden and can't be picked). Run last. Doesn't touch progress. |
 | `supabase/campaign-seed.sql` | The 100 boards for the server, generated by `tools/build-campaign-seed.cjs`. Regenerate if `campaign-v1.json` ever changes. |
 | `supabase/tests/` | Local-only test helpers (never run on Supabase). |

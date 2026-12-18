@@ -66,9 +66,18 @@
       [N[7], N[9], N[11]].forEach(f => tone(f, 1.3, 1.6, { type: "triangle", gain: 0.16 }));
       for (let k = 0; k < 5; k++) noise(1.3 + k * 0.32, 0.3, { gain: 0.08, freq: 1500 + k * 700, q: 0.8 });
     },
+    // Level 1000: a rising cosmic shimmer into a bigger, brighter fanfare than Level 600's.
+    nova: () => {
+      for (let k = 0; k < 12; k++) tone(N[7 + (k % 8)] * (k % 2 ? 2 : 1), k * 0.06, 0.5, { type: "sine", gain: 0.06 });
+      const seq = [[N[0], 0.8], [N[4], 0.96], [N[7], 1.12], [N[9], 1.28], [N[7], 1.52], [N[9], 1.68], [N[11], 1.84], [N[14], 2.06]];
+      seq.forEach(([f, t]) => { tone(f, t, 0.4, { type: "sawtooth", gain: 0.09 }); tone(f * 2, t, 0.42, { type: "triangle", gain: 0.2 }); });
+      [N[7], N[11], N[14]].forEach(f => tone(f, 2.35, 2.2, { type: "triangle", gain: 0.15 }));
+      tone(N[0] / 2, 2.35, 2.2, { type: "sine", gain: 0.25 });
+      for (let k = 0; k < 7; k++) noise(2.3 + k * 0.28, 0.35, { gain: 0.07, freq: 1200 + k * 900, q: 0.7 });
+    },
     pop: () => noise(0, 0.08, { gain: 0.08, freq: 1800, q: 1.5 })
   };
-  const CELEBRATION = new Set(["win", "unlock", "milestone", "finale", "pop"]);
+  const CELEBRATION = new Set(["win", "unlock", "milestone", "finale", "nova", "pop"]);
 
   function play(name, arg) {
     const p = prefs();

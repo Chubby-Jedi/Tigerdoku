@@ -79,12 +79,11 @@ html[data-fx="full"] .hearts svg.bd-last { animation: bd-beat 1.1s ease-in-out i
 .grid { position: relative; box-shadow: 0 0 0 5px #2f322b, 0 0 0 6px #ffffff10, 0 22px 50px #07090680, 0 0 60px #0000002e; }
 html:not([data-fx="off"]) .cell { transition: filter .12s ease; }
 @media (hover: hover) { html:not([data-fx="off"]) .cell:not(:disabled):hover { filter: brightness(1.09) saturate(1.06); } }
-.bd-regions { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
 /* DESIGN RULE: NO REGION OUTLINES (no dark lines, borders, strokes or inset shadows between regions).
-   The only lines on the board are the thin, uniform white grid lines between squares. */
-.bd-regions path { stroke: none; }
-.bd-regions .pulse { fill: #ffd84a; stroke: none; opacity: 0; animation: bd-pulse .9s ease-out; }
-@keyframes bd-pulse { 0% { opacity: 0; } 25% { opacity: .5; } 100% { opacity: 0; } }
+   The only lines on the board are the thin, uniform white grid lines between squares. Nothing is
+   drawn over the board for regions; the completion pulse tints each square of the region itself. */
+html:not([data-fx="off"]) .cell.bd-gold { animation: bd-gold .9s ease-out; }
+@keyframes bd-gold { 0%, 100% { filter: none; } 25% { filter: sepia(.55) saturate(1.7) brightness(1.1); } }
 .bd-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
 .bd-ripple { position: absolute; width: var(--r); height: var(--r); margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2); border-radius: 50%; border: 2px solid #ffffffcc; animation: bd-ripple .55s ease-out forwards; }
 @keyframes bd-ripple { from { transform: scale(.15); opacity: .9; } to { transform: scale(1); opacity: 0; } }
@@ -361,3 +360,54 @@ html[data-fx="off"] #bd-sparks { display: none; }
   .lobbybtn { padding-left: 8px; padding-right: 8px; }
   .bd-tool { width: 30px; height: 30px; }
 }
+
+/* ---------- Beyond 600 (Levels 601-1000) ---------- */
+/* milestone tiers 650-950 */
+.win.t-racer { --tc: #ff5381; border-color: #ff5381; } .win.t-reef { --tc: #81f7ff; border-color: #2e9fb3; }
+.win.t-kitsune { --tc: #ff844d; border-color: #c4561f; } .win.t-lunar { --tc: #b9a0ff; border-color: #6b4fd0; }
+.win.t-bloom { --tc: #ff87bf; border-color: #40cf9d; } .win.t-stormlord { --tc: #5ad5ff; border-color: #2855bc; }
+.win.t-phoenix { --tc: #ff8a52; border-color: #ffd267; }
+/* legendary unlock reveal (rewards beyond 600) */
+.bd-unlock.bd-legend { position: relative; border-color: transparent; background: linear-gradient(135deg, #2a1d4a, #23261f) padding-box, conic-gradient(from var(--bd-a, 0deg), #ffd84a, #ff5381, #7df9ff, #b388ff, #ffd84a) border-box; border: 2px solid transparent; }
+@property --bd-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+html[data-fx="full"] .bd-unlock.bd-legend { animation: bd-unlock .6s .35s cubic-bezier(.3, 1.5, .5, 1) both, bd-aura 2.4s linear infinite; }
+@keyframes bd-aura { to { --bd-a: 360deg; } }
+.bd-unlock.bd-legend .bd-ul-h::after { content: "Legendary reward"; display: block; margin-top: 1px; letter-spacing: .1em; font-size: 10px; color: #ff9ae8; }
+html:not([data-fx="off"]) .bd-unlock.bd-legend .bd-preview { animation: bd-legendface 1.2s .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes bd-legendface { 0% { transform: scale(0) rotate(-180deg); filter: brightness(3); } 70% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; filter: none; } }
+/* progress: the 600 marker keeps its crown */
+.bd-ticks i.champ { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 3px; }
+.bd-ticks i.champ.hit { background: #fff1a8; box-shadow: 0 0 9px #ffd84acc; }
+.bd-champpill.nova { background: linear-gradient(135deg, #fff1a8, #ffcf3f 45%, #b388ff); }
+html.bd-sovereign .brand::after { filter: drop-shadow(0 0 6px #b388ffcc) drop-shadow(0 0 3px #ffd84a); }
+/* narrow phones: the header crown goes (the badge stays in the progress panel) so the header always fits */
+@media (max-width: 400px) { html.bd-champion .brand::after { display: none; } }
+.bd-watch.nova { background: linear-gradient(135deg, #2a1a6e, #23261f); border-color: #7c5cff; color: #e6dcff; }
+.bd-linkbtn.nova { border-color: #7c5cff; color: #e6dcff; background: #2a1a6e66; }
+/* Supernova finale: cosmic gold */
+.bd-finale.bd-nova { border-color: #7c5cff; background: radial-gradient(ellipse at 50% 0%, #4b2a9a 0%, #1d1448 50%, #0c0820 100%); box-shadow: 0 30px 80px #000c, 0 0 0 5px #2a1a6e, 0 0 90px #b388ff66, 0 0 140px #ffd84a33; }
+.bd-finale.bd-nova::backdrop { background: radial-gradient(circle at 50% 40%, #2a1a6ecc, #030208f2); }
+.bd-finale.bd-nova::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .7;
+  background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 72%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 22%, #fff, transparent), radial-gradient(1px 1px at 86% 64%, #fff, transparent), radial-gradient(1px 1px at 50% 88%, #fff, transparent), radial-gradient(2px 2px at 92% 12%, #ffd84a, transparent), radial-gradient(1.5px 1.5px at 6% 52%, #7df9ff, transparent); }
+html[data-fx="full"] .bd-finale.bd-nova[open]::before { animation: bd-twinkle 2.2s ease-in-out infinite; }
+.bd-finale.bd-nova .bd-goldtxt { font-size: clamp(30px, 8vw, 48px) !important; background-image: linear-gradient(100deg, #b8860b 5%, #fff6c4 22%, #ffd84a 38%, #ff9ae8 52%, #b388ff 64%, #fff1a8 80%); }
+.bd-finale.bd-nova .bd-fsub { color: #e6dcff !important; letter-spacing: .14em; }
+.bd-finale.bd-nova .bd-champ { background: #b388ff1f; border-color: #b388ff88; color: #efe6ff; }
+html[data-fx="full"] .bd-finale.bd-nova .bd-trophy .orbit { transform-origin: 100px 80px; animation: bd-orbit 6s linear infinite; }
+@keyframes bd-orbit { from { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } to { transform: rotate(-8deg); } }
+.bd-finale.bd-nova .btns .primary { background: linear-gradient(135deg, #fff1a8, #ffcf3f 60%, #ff9ae8); }
+.bd-finale .btns { grid-template-columns: 1fr 1fr; }
+.bd-finale .btns button:only-child, .bd-finale .btns .primary { grid-column: 1 / -1; }
+/* announcement */
+.bd-announce { width: min(480px, calc(100vw - 24px)); border-color: #7c5cff; background: radial-gradient(ellipse at 50% 0%, #3b2a7a 0%, #1d1838 60%, #15131f 100%); box-shadow: 0 30px 80px #000c, 0 0 0 5px #2a1a6e, 0 0 60px #b388ff44; }
+.bd-announce .bd-goldtxt { font-size: clamp(28px, 8vw, 40px) !important; margin-bottom: 8px; }
+.bd-announce .bd-fsub { margin: 4px 0 !important; color: #ffe9a3 !important; }
+.bd-announce .bd-fdesc { margin: 8px 0 10px !important; }
+.bd-annfaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+html:not([data-fx="off"]) .bd-announce[open] .bd-annfaces .bd-preview { animation: bd-hop .7s ease-in-out infinite alternate; }
+.bd-annnote { font-size: 13px !important; color: #cfc8e8 !important; margin: 0 0 14px !important; font-weight: 600 !important; }
+
+/* NO REGION OUTLINES, also at sub-pixel seams: an opaque white board background means any
+   fractional-pixel gap between rows or columns shows as white, matching the grid lines,
+   instead of letting the dark page tint it grey. */
+.grid { background: #fff; }

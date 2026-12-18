@@ -1,5 +1,7 @@
 # BoucheDoku visual and entertainment upgrade
 
+> Update: the campaign is now 1,000 levels. Level 600 keeps its Champion finale (now with Continue to 601), 8 new rewards were added (23 faces in all) and Level 1,000 has its own Supernova finale. See [`docs/expansion-1000.md`](expansion-1000.md).
+
 Status: on the development branch for review. **Not deployed.** The live site (`main`) is unchanged until approved.
 
 Checkpoint before any change: commit `48e83f6` (the live `main` at the time; tagged `pre-visual-upgrade` locally).

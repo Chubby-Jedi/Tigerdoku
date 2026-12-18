@@ -168,22 +168,29 @@
     s.setAttribute("aria-label", muted ? "Sound is off. Turn sound on" : "Sound is on. Turn sound off"); s.title = muted ? "Sound off" : "Sound on";
   }
 
-  // ---------- progress milestones, champion, finale replay, lobby strip ----------
-  let ticks = null, champ = null, watch = null, mapBtn = null, lobbyStrip = null;
+  // ---------- progress milestones, champion/sovereign, finale replays, lobby strip ----------
+  // Level 600 stays a milestone forever: the Champion badge, crown and its finale belong to anyone
+  // who has cleared 600, however long the campaign grows. Level 1000 adds the Sovereign badge.
+  const CHAMP = 600, NOVA = 1000;
+  let ticks = null, champ = null, watch = null, watchNova = null, mapBtn = null, lobbyStrip = null, ticksFor = 0;
   function buildProgress() {
     const track = document.querySelector(".route .track");
-    if (track && !ticks) {
+    if (track && ticksFor !== S.LAST) {
+      if (ticks) ticks.remove();
       ticks = el("span", "bd-ticks"); ticks.setAttribute("aria-hidden", "true");
-      for (let l = 50; l <= 600; l += 50) { const t = el("i"); t.style.left = (100 * l / 600) + "%"; t.dataset.l = l; t.title = "Level " + l; ticks.append(t); }
-      track.append(ticks);
+      for (let l = 50; l <= S.LAST; l += 50) { const t = el("i"); t.style.left = (100 * l / S.LAST) + "%"; t.dataset.l = l; t.title = "Level " + l; if (l === CHAMP) t.className = "champ"; ticks.append(t); }
+      track.append(ticks); ticksFor = S.LAST;
     }
     const jump = document.querySelector(".route .jump");
     if (jump && !mapBtn) {
       mapBtn = el("button", "bd-mapbtn"); mapBtn.type = "button"; mapBtn.innerHTML = ICON.map + "<span>Level map</span>"; mapBtn.onclick = openMap;
       jump.after(mapBtn);
-      watch = el("button", "bd-watch"); watch.type = "button"; watch.innerHTML = ICON.trophy + "<span>Watch the finale</span>"; watch.hidden = true;
-      watch.onclick = () => playFinale(watch);
+      watch = el("button", "bd-watch"); watch.type = "button"; watch.innerHTML = ICON.trophy + "<span>Watch the Level 600 finale</span>"; watch.hidden = true;
+      watch.onclick = () => playFinale(watch, "champion");
       mapBtn.after(watch);
+      watchNova = el("button", "bd-watch nova"); watchNova.type = "button"; watchNova.innerHTML = ICON.trophy + "<span>Watch the Level 1,000 finale</span>"; watchNova.hidden = true;
+      watchNova.onclick = () => playFinale(watchNova, "nova");
+      watch.after(watchNova);
     }
     const big = document.querySelector(".route .big");
     if (big && !champ) { champ = el("span", "bd-champpill", "👑 Champion"); champ.hidden = true; big.append(champ); }
@@ -193,25 +200,50 @@
       camp.append(lobbyStrip);
     }
   }
-  function playFinale(back) {
-    FX.finale({ fresh: false, back, onBrowse: openMap, onCollection: openCollection });
+  // Go to a level through the game's own picker (its unlock rules apply), then into the game.
+  function goTo(level) {
+    const sel = $("levelpick"); if (!sel || ![...sel.options].some(o => +o.value === level)) return;
+    sel.value = String(level); sel.dispatchEvent(new Event("change", { bubbles: true }));
+    if (document.body.dataset.view === "welcome") { const cta = $("cta"); if (cta && !cta.disabled) cta.click(); }
+  }
+  const nextOpen = () => Math.min(S.last + 1, S.LAST);
+  function playFinale(back, tier = "champion") {
+    const nl = nextOpen(), more = S.last < S.LAST;
+    FX.finale({ tier, fresh: false, back, onBrowse: openMap, onCollection: openCollection,
+      nextLevel: more ? nl : 0, onContinue: more ? () => goTo(nl) : null });
   }
   function renderProgress() {
     buildProgress();
     const last = S.last;
     if (ticks) [...ticks.children].forEach(t => t.classList.toggle("hit", last >= +t.dataset.l));
-    const isChamp = last >= S.LAST;
+    const isChamp = last >= Math.min(CHAMP, S.LAST), isNova = S.LAST >= NOVA && last >= NOVA;
     document.documentElement.classList.toggle("bd-champion", isChamp);
-    if (champ) champ.hidden = !isChamp;
+    document.documentElement.classList.toggle("bd-sovereign", isNova);
+    if (champ) { champ.hidden = !isChamp; champ.textContent = isNova ? "👑 Champion · ✦ Sovereign" : "👑 Champion"; champ.classList.toggle("nova", isNova); }
     if (watch) watch.hidden = !isChamp;
+    if (watchNova) watchNova.hidden = !isNova;
     if (lobbyStrip) {
       lobbyStrip.replaceChildren();
       const have = C.earned(C.SKINS, last).length;
       const face = C.preview(C.skinFor(S.level, last), 34); face.classList.add("bd-wave");
       const b = el("button", "bd-linkbtn", `Collection · ${have}/${C.SKINS.length} faces`); b.type = "button"; b.onclick = openCollection;
       lobbyStrip.append(face, b);
-      if (isChamp) { const w = el("button", "bd-linkbtn gold", "👑 Watch the finale"); w.type = "button"; w.onclick = () => playFinale(w); lobbyStrip.append(w); }
+      if (isChamp) { const w = el("button", "bd-linkbtn gold", "👑 Watch the 600 finale"); w.type = "button"; w.onclick = () => playFinale(w, "champion"); lobbyStrip.append(w); }
+      if (isNova) { const w = el("button", "bd-linkbtn gold nova", "✦ Watch the 1,000 finale"); w.type = "button"; w.onclick = () => playFinale(w, "nova"); lobbyStrip.append(w); }
     }
+  }
+  // One-time "THE ADVENTURE CONTINUES!" for players who had already cleared 600 when 601+ arrived.
+  let annT = 0;
+  function checkAnnounce() {
+    clearTimeout(annT);
+    annT = setTimeout(() => {
+      // Only for players sitting at exactly 600 (where the old campaign ended). Anyone who clears 600
+      // from now on gets the Champion finale with its Continue button instead; anyone past 600 already knows.
+      if (C.prefs.announced1000 || S.LAST <= CHAMP || S.last !== CHAMP) return;
+      if (document.querySelector("dialog[open]")) { checkAnnounce(); return; }      // wait for any popup to close
+      const nl = nextOpen();
+      FX.announce({ nextLevel: nl, onContinue: () => goTo(nl) });
+    }, 1400);
   }
 
   // ---------- unlock notices (welcome back / synced progress) ----------
@@ -234,10 +266,10 @@
   }
 
   window.BoucheUI = {
-    progress(d) { buildTools(); renderProgress(); checkUnseen(); },
+    progress(d) { buildTools(); renderProgress(); checkUnseen(); checkAnnounce(); },
     board() { renderProgress(); },
     afterWin() { renderProgress(); },
-    openCollection, openSettings, openMap, playFinale, toast
+    openCollection, openSettings, openMap, playFinale, toast, goTo
   };
   C.onChange(() => { syncTools(); renderProgress(); });
   buildTools();

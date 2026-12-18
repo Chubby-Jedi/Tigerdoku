@@ -1,7 +1,7 @@
 // Checks every board in campaign-v1.json: order, shape, region IDs,
 // one connected region per ID, exactly one solution, and no duplicate
-// geometry; then the mixed-size order, the 101-600 expansion (with a
-// rotation/mirror/recolor duplicate check across all 600) and the starter
+// geometry; then the mixed-size order, the 101-1000 expansion (with a
+// rotation/mirror/recolor duplicate check across all 1000) and the starter
 // faces for Levels 1-25. (The `art` fields name board images that are no longer shipped.)
 // Usage (from the repo root): node tools/check-campaign.cjs
 "use strict";
@@ -56,10 +56,10 @@ const sqlRows = [...fs.readFileSync(path.join(root, "supabase/mixed-campaign.sql
 if (sqlRows.join(";") !== m.levels.map(e => [e.level, e.sourceLevel, e.size].join(",")).join(";"))
   errs.push("mixed: supabase/mixed-campaign.sql order differs from campaign-mixed-v2.json");
 
-// ---------- Expansion: levels 101-600 (campaign-expansion-v1.json)
+// ---------- Expansion: levels 101-1000 (campaign-expansion-v1.json)
 const x = JSON.parse(fs.readFileSync(path.join(root, "campaign-expansion-v1.json"), "utf8"));
 const xs = {};
-if (x.campaign !== m.version || x.start !== 101 || x.end !== 600 || x.levels.length !== 500) errs.push("expansion: bad header");
+if (x.campaign !== m.version || x.start !== 101 || x.end !== 1000 || x.levels.length !== 900) errs.push("expansion: bad header");
 const ids = new Set(c.levels.map(L => "board-" + String(L.level).padStart(3, "0")));
 x.levels.forEach((L, idx) => {
   const n = L.size, tag = "Expansion " + L.level;
@@ -85,7 +85,7 @@ function connected(g, k, n) {
   return seen.size === g.filter(v => v === k).length;
 }
 
-// No duplicates among all 600, counting rotations, mirrors and recoloring.
+// No duplicates among all 1000, counting rotations, mirrors and recoloring.
 function canon(g, n) {
   let best = null;
   for (let t = 0; t < 8; t++) {
@@ -111,14 +111,14 @@ for (const L of [...c.levels.map(L => ({ id: "board-" + L.level, L })), ...x.lev
   shapes.set(k, L.id);
 }
 
-// The server copy (supabase/expansion-600.sql) must match.
-const xsql = fs.readFileSync(path.join(root, "supabase/expansion-600.sql"), "utf8");
+// The server copy (supabase/expansion-1000.sql) must match.
+const xsql = fs.readFileSync(path.join(root, "supabase/expansion-1000.sql"), "utf8");
 const boardRows = [...xsql.matchAll(/^  \((\d+), (\d+), '\{([\d,]+)\}'\)/gm)].map(r => r.slice(1).join("|"));
 if (boardRows.join(";") !== x.levels.map(L => [L.level, L.size, L.regions.flat().join(",")].join("|")).join(";"))
-  errs.push("expansion: supabase/expansion-600.sql boards differ from campaign-expansion-v1.json");
+  errs.push("expansion: supabase/expansion-1000.sql boards differ from campaign-expansion-v1.json");
 const orderRows = [...xsql.matchAll(/\('mixed-v2', (\d+), (\d+), (\d+)\)/g)].map(r => r.slice(1).join(","));
 if (orderRows.join(";") !== x.levels.map(L => [L.level, L.level, L.size].join(",")).join(";"))
-  errs.push("expansion: supabase/expansion-600.sql order differs");
+  errs.push("expansion: supabase/expansion-1000.sql order differs");
 
 // ---------- Starter faces for Levels 1-25 (starter-faces-v1.json)
 const sf = JSON.parse(fs.readFileSync(path.join(root, "starter-faces-v1.json"), "utf8"));
@@ -158,4 +158,4 @@ console.log("Expansion boards per size:", xs);
 console.log("Boards per size:", sizes);
 if (errs.length) { console.error(errs.join("\n")); process.exit(1); }
 console.log("All " + c.levels.length + " boards OK. Mixed order OK (" + m.levels.length + " levels, SQL matches).");
-console.log("Expansion OK: " + x.levels.length + " boards (levels 101-600), all " + shapes.size + " layouts distinct, SQL matches. Starter faces OK for " + sf.levels.length + " levels.");
+console.log("Expansion OK: " + x.levels.length + " boards (levels 101-1000), all " + shapes.size + " layouts distinct, SQL matches. Starter faces OK for " + sf.levels.length + " levels.");

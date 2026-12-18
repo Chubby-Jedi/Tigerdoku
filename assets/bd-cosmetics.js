@@ -47,6 +47,101 @@
       front: `<path d="M84 64 72-14l48 36 40-62 40 62 48-36-12 78Z" fill="#ffd84a" stroke="#a87412" stroke-width="5" stroke-linejoin="round"/><path d="M84 50h152v20H84z" fill="#e2a91f"/><text x="160" y="66" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="22" fill="#6b3f00">600</text><circle cx="160" cy="22" r="10" fill="#ff3d6e"/><path d="M60 300c-30-40-30-100 0-140M260 300c30-40 30-100 0-140" stroke="#e5b23a" stroke-width="10" fill="none" stroke-linecap="round"/>` }
   ];
 
+  // ---------- Beyond 600: rewards for Levels 650-1000 (original artwork from the 1000-level expansion) ----------
+  SKINS.push(...[
+  {
+    "id": "racer",
+    "name": "Turbo Racer Bouche",
+    "level": 650,
+    "blurb": "Pole position. No speed limit.",
+    "front": "<path d=\"M41 75Q46 -43 169 -33Q263 -27 274 67L145 58Z\" fill=\"#ff5381\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M124 -31 169 -34 190 55 145 57Z\" fill=\"#fff\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M38 63Q157 14 300 69L287 91Q157 63 56 90Z\" fill=\"#313151\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"88\" cy=\"63\" r=\"7\" fill=\"#81f7ff\"/><g transform=\"translate(320 0) scale(-1 1)\"><circle cx=\"88\" cy=\"63\" r=\"7\" fill=\"#81f7ff\"/></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "reef",
+    "name": "Reef Diver Bouche",
+    "level": 700,
+    "blurb": "A pearl from the seventh sea.",
+    "front": "<path d=\"M233 147Q289 149 287 83V-18H258V83Q258 113 229 107Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M52 99Q160 72 268 99L258 151Q228 189 172 146H148Q92 189 62 151Z\" fill=\"#145478cc\" stroke=\"#81f7ff\" stroke-width=\"12\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M76 137 107 104M101 144 119 126\" fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M76 137 107 104M101 144 119 126\" fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><circle cx=\"40\" cy=\"56\" r=\"15\" fill=\"#81f7ff\"/><circle cx=\"19\" cy=\"15\" r=\"9\" fill=\"#fff\"/>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "kitsune",
+    "name": "Ember Fox Bouche",
+    "level": 750,
+    "blurb": "Two ears. Nine lives in spirit.",
+    "front": "<path d=\"M61 88 31 -56Q99 -39 137 38Z\" fill=\"#ff7136\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M69 48 51 -25 100 30Z\" fill=\"#fff0bd\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M61 88 31 -56Q99 -39 137 38Z\" fill=\"#ff7136\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M69 48 51 -25 100 30Z\" fill=\"#fff0bd\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><path d=\"M55 50Q160 12 265 50L255 82Q160 60 65 82Z\" fill=\"#b73145\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(160 53) scale(0.9333333333333333)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#ffd267\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "lunar",
+    "name": "Moon Keeper Bouche",
+    "level": 800,
+    "blurb": "Keeper of the midnight orbit.",
+    "front": "<path d=\"M56 70Q160 -8 264 70L242 87 160 53 78 87Z\" fill=\"#a481ff\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M184 -56A58 58 0 1 0 218 27Q132 43 184 -56Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(193 -9) scale(0.6333333333333333)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#81f7ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(62 21) scale(0.5)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#fff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(320 0) scale(-1 1)\"><g transform=\"translate(62 21) scale(0.5)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#fff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g>",
+    "back": "<g transform=\"translate(37 178) scale(0.8)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#a481ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(320 0) scale(-1 1)\"><g transform=\"translate(37 178) scale(0.8)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#a481ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "bloom",
+    "name": "Lotus Sage Bouche",
+    "level": 850,
+    "blurb": "A rare bloom above the clouds.",
+    "front": "<path d=\"M160 69Q62 97 17 8Q117 -4 160 69Z\" fill=\"#40cf9d\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M160 66Q72 60 73 -35Q165 -13 160 66Z\" fill=\"#ff5381\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M160 69Q62 97 17 8Q117 -4 160 69Z\" fill=\"#40cf9d\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M160 66Q72 60 73 -35Q165 -13 160 66Z\" fill=\"#ff5381\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><path d=\"M160 72Q97 10 160 -69Q223 10 160 72Z\" fill=\"#ffacd6\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"160\" cy=\"51\" r=\"20\" fill=\"#ffd267\"/><circle cx=\"153\" cy=\"44\" r=\"7\" fill=\"#fff\"/>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "stormlord",
+    "name": "Storm Lord Bouche",
+    "level": 900,
+    "blurb": "Thunder in both ears.",
+    "front": "<path d=\"M60 178 9 93 47 93 15 5 103 105 66 105 92 178Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"63\" cy=\"163\" r=\"33\" fill=\"#202354\"/><circle cx=\"63\" cy=\"163\" r=\"23\" fill=\"#81f7ff\"/><circle cx=\"63\" cy=\"163\" r=\"11\" fill=\"#2855bc\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M60 178 9 93 47 93 15 5 103 105 66 105 92 178Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"63\" cy=\"163\" r=\"33\" fill=\"#202354\"/><circle cx=\"63\" cy=\"163\" r=\"23\" fill=\"#81f7ff\"/><circle cx=\"63\" cy=\"163\" r=\"11\" fill=\"#2855bc\"/></g><path d=\"M58 103C52 -64 268 -64 262 103\" fill=\"none\" stroke=\"#6175fa\" stroke-width=\"22\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(160 2) scale(0.9333333333333333)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#81f7ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "phoenix",
+    "name": "Solar Phoenix Bouche",
+    "level": 950,
+    "blurb": "Born again in a blaze of gold.",
+    "front": "<path d=\"M160 61 62 68 12 -35 103 11 99 -49Z\" fill=\"#ff642f\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M134 52 75 47 45 0Z\" fill=\"#ffd267\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M160 61 62 68 12 -35 103 11 99 -49Z\" fill=\"#ff642f\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M134 52 75 47 45 0Z\" fill=\"#ffd267\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><path d=\"M160 85Q99 41 160 -70Q221 41 160 85Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(160 32) scale(1.0333333333333334)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#fff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g>",
+    "back": "<path d=\"M95 223Q9 205 1 78L88 147 32 133Q28 173 104 194Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M88 175 14 101 80 142Z\" fill=\"#fff8c6\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M95 223Q9 205 1 78L88 147 32 133Q28 173 104 194Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M88 175 14 101 80 142Z\" fill=\"#fff8c6\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  },
+  {
+    "id": "nova",
+    "name": "Supernova Sovereign Bouche",
+    "level": 1000,
+    "blurb": "One thousand worlds. One crown.",
+    "front": "<path d=\"M56 65 23 -33 115 7 160 -78 205 7 297 -33 264 65Z\" fill=\"#6435b1\" stroke=\"#ffd267\" stroke-width=\"12\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M58 46Q160 18 262 46L255 78Q160 55 65 78Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"94\" cy=\"54\" r=\"10\" fill=\"#ff5381\"/><g transform=\"translate(32 -29) scale(0.6)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#fff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(320 0) scale(-1 1)\"><circle cx=\"94\" cy=\"54\" r=\"10\" fill=\"#ff5381\"/><g transform=\"translate(32 -29) scale(0.6)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#fff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g><g transform=\"translate(160 7) scale(1.6666666666666667)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#81f7ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><circle cx=\"160\" cy=\"8\" r=\"11\" fill=\"#fff\"/>",
+    "back": "<path d=\"M95 223Q9 205 1 78L88 147 32 133Q28 173 104 194Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M88 175 14 101 80 142Z\" fill=\"#fff8c6\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"translate(320 0) scale(-1 1)\"><path d=\"M95 223Q9 205 1 78L88 147 32 133Q28 173 104 194Z\" fill=\"#ffd267\" stroke=\"#231c3b\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M88 175 14 101 80 142Z\" fill=\"#fff8c6\" stroke=\"none\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(16 230) scale(0.6)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#81f7ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(320 0) scale(-1 1)\"><g transform=\"translate(16 230) scale(0.6)\"><path d=\"M0 -33 8 -9 30 0 8 9 0 33 -8 9 -30 0 -8 -9Z\" fill=\"#81f7ff\" stroke=\"#fff7d8\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g>",
+    "fit": [
+      0.77,
+      11
+    ]
+  }
+]);
+
   // ---------- backdrops (cosmetic themes for the page background) ----------
   const BACKDROPS = [
     { id: "auto", name: "Match the level", level: 0, blurb: "Each level's own theme." },

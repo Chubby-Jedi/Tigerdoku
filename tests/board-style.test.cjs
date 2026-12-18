@@ -3,6 +3,8 @@
 // every size and reads the real pixels on every line between two squares: a line may never be
 // darker than the squares it separates (a dark region outline would be). It checks plain play,
 // hover, face placement (region pulse), a level transition, a win, all effects modes, desktop and phone.
+// Floating notices and confetti aren't board lines, so they're hidden while measuring; a test
+// fails loudly if any popup covers the board.
 // Usage (repo root): node tests/board-style.test.cjs
 "use strict";
 const { chromium, devices } = require("playwright");
@@ -20,12 +22,13 @@ const serve = () => new Promise(r => { const srv = http.createServer((req, res) 
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); }); srv.listen(0, "127.0.0.1", () => r(srv)); });
 
-// Pick the first level of each size, plus Level 594.
-const levels = [594];
-for (let n = 5; n <= 12; n++) { for (let lv = 26; lv <= 600; lv++) if (sizeOf(lv) === n) { levels.push(lv); break; } }
+// Named levels, plus the first level of each size in the original 600 and in 601-1000.
+const LAST = 100 + exp.levels.length;
+const levels = [1, 202, 594, 600, 601, 750, 900, 1000].filter(l => l <= LAST);
+for (const [from, to] of [[26, Math.min(600, LAST)], [601, LAST]]) for (let n = 5; n <= 12; n++) { for (let lv = from; lv <= to; lv++) if (sizeOf(lv) === n) { if (!levels.includes(lv)) levels.push(lv); break; } }
 
 // In the page: decode a screenshot of the grid and measure every edge between two plain squares.
-function measureInPage([png, scale]) {
+function measureInPage([png, scale, nearFaces]) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
@@ -35,21 +38,29 @@ function measureInPage([png, scale]) {
       const gr = document.getElementById("grid").getBoundingClientRect();
       const cells = [...document.querySelectorAll("#grid .cell")];
       const N = Math.round(Math.sqrt(cells.length));
-      const plain = i => !cells[i].children.length && !cells[i].classList.contains("given") && !cells[i].classList.contains("hot") && !cells[i].classList.contains("bad") && document.activeElement !== cells[i];
+      // A face mid-bounce (the ~0.5 s placement pop) briefly overlaps its neighbors' lines; that's the
+      // allowed temporary effect, not an outline, so only those touching squares are skipped.
+      const popping = new Set();
+      cells.forEach((c, i) => { if (c.querySelector(".bd-pop") || (nearFaces && c.querySelector(".bd-face"))) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r = ((i / N) | 0) + dr, k = (i % N) + dc; if (r >= 0 && r < N && k >= 0 && k < N) popping.add(r * N + k); } });
+      const plain = i => !popping.has(i) && !cells[i].children.length && !cells[i].classList.contains("given") && !cells[i].classList.contains("hot") && !cells[i].classList.contains("bad") && document.activeElement !== cells[i];
       const box = i => { const r = cells[i].getBoundingClientRect(); return { l: (r.left - gr.left) * scale, t: (r.top - gr.top) * scale, r: (r.right - gr.left) * scale, b: (r.bottom - gr.top) * scale }; };
       const inner = i => { const b = box(i); return px((b.l + b.r) / 2 + (b.r - b.l) * 0.3, (b.t + b.b) / 2 + (b.b - b.t) * 0.3); };
       const worst = { region: 999, same: 999 }, sameCount = [0, 0], darkest = [];
       for (let i = 0; i < cells.length; i++) for (const j of [(i % N < N - 1) ? i + 1 : -1, i + N < cells.length ? i + N : -1]) {
         if (j < 0 || !plain(i) || !plain(j)) continue;
         const a = box(i), z = box(j), horiz = j === i + 1;
-        // Scan across the shared line at 3 points along it; keep the darkest pixel found.
-        let low = 999;
-        for (const f of [0.3, 0.5, 0.7]) for (let d = -3 * scale; d <= 3 * scale; d += 0.5) {
-          const x = horiz ? a.r + d : a.l + (a.r - a.l) * f, y = horiz ? a.t + (a.b - a.t) * f : a.b + d;
-          low = Math.min(low, px(x, y));
+        // At 3 points along the shared line, compare the darkest pixel ON the line with the squares
+        // right beside it at the same spot. An outline is darker than both sides; lighting that
+        // varies across the board (entry shimmer, region pulse) affects line and sides alike.
+        let margin = -999;
+        for (const f of [0.3, 0.5, 0.7]) {
+          let low = 999;
+          for (let d = -2 * scale; d <= 2 * scale; d += 0.5) low = Math.min(low, horiz ? px(a.r + d, a.t + (a.b - a.t) * f) : px(a.l + (a.r - a.l) * f, a.b + d));
+          const off = 5 * scale;
+          const sideA = horiz ? px(a.r - off, a.t + (a.b - a.t) * f) : px(a.l + (a.r - a.l) * f, a.b - off);
+          const sideZ = horiz ? px(a.r + off, a.t + (a.b - a.t) * f) : px(a.l + (a.r - a.l) * f, a.b + off);
+          margin = Math.max(margin, Math.min(sideA, sideZ) - low);
         }
-        // How much darker than the darker of the two squares the line gets (negative = lighter).
-        const margin = Math.min(inner(i), inner(j)) - low;
         const kind = cells[i].style.getPropertyValue("--c") === cells[j].style.getPropertyValue("--c") ? "same" : "region";
         worst[kind] = Math.min(worst[kind], -margin);
         sameCount[kind === "same" ? 0 : 1]++;
@@ -69,18 +80,21 @@ function measureInPage([png, scale]) {
     await ctx.route("**/leaderboard-config.js*", r => r.fulfill({ contentType: "application/javascript", body: "window.BOUCHEDOKU_CONFIG={};" }));
     await ctx.addInitScript(([l, f]) => { if (sessionStorage.s) return; sessionStorage.s = 1; localStorage.clear();
       localStorage.setItem("bouchedoku-campaign-mixed-v2", JSON.stringify({ version: "bouchedoku-campaign-mixed-v2", last: Math.max(0, l - 1), level: l, attempts: {}, proofs: {} }));
-      localStorage.setItem("bouchedoku-cosmetics-v1", JSON.stringify({ greeted: true, seen: [], fx: f })); }, [lv, fx]);
+      localStorage.setItem("bouchedoku-cosmetics-v1", JSON.stringify({ greeted: true, announced1000: true, seen: [], fx: f })); }, [lv, fx]);
     const p = await ctx.newPage(); await p.goto(BASE + "/index.html#play"); await p.waitForSelector(".cell"); await p.waitForTimeout(250);
     return p;
   }
-  async function check(p, label) {
+  async function check(p, label, nearFaces = false) {
     const scale = await p.evaluate(() => devicePixelRatio);
     await p.mouse.move(0, 0);
     // Confetti and combo text float over the board for a moment; they aren't board lines, so they're
     // hidden while measuring. Everything on the board itself (cheering faces, pulses) stays in.
-    await p.addStyleTag({ content: "#bd-sparks, .bd-combo { visibility: hidden !important; }" });
-    const png = (await p.locator("#grid").screenshot({ animations: "allow" })).toString("base64");
-    const r = await p.evaluate(measureInPage, [png, scale]);
+    await p.addStyleTag({ content: "#bd-sparks, .bd-combo, .bd-toast { visibility: hidden !important; }" });
+    if (await p.evaluate(() => !!document.querySelector("dialog[open]"))) throw Error(label + ": a popup is covering the board");
+    const buf = await p.locator("#grid").screenshot({ animations: "allow" });
+    if (process.env.DEBUG_SHOTS) fs.writeFileSync(path.join(process.env.DEBUG_SHOTS, label.replace(/[^a-z0-9]+/gi, "_") + ".png"), buf);
+    const png = buf.toString("base64");
+    const r = await p.evaluate(measureInPage, [png, scale, nearFaces]);
     ok(`${label}: no line darker than the squares it separates (region edges checked: ${r.sameCount[1]})`, r.darkest.length === 0 && r.sameCount[1] > 0, r.darkest.join("; "));
     return r;
   }
@@ -95,10 +109,10 @@ function measureInPage([png, scale]) {
       const strokes = [...document.querySelectorAll("#grid svg path, #grid svg line, #grid svg polyline, #grid svg rect")]
         .filter(e => !e.closest(".mark-icon, .wrong-badge, .bd-skin") && getComputedStyle(e).stroke !== "none" && getComputedStyle(e).strokeWidth !== "0px");
       return { widths: [...widths], colors: [...colors], strokes: strokes.length, regionLines: document.querySelectorAll("#grid .bd-regions .line, #grid .bd-regions .halo").length,
-               radius: getComputedStyle(document.getElementById("grid")).borderTopLeftRadius };
+               radius: getComputedStyle(document.getElementById("grid")).borderTopLeftRadius, overlay: document.querySelectorAll("#grid .bd-regions, #grid > svg").length };
     });
     ok(`${label}: every square has the same 1px white grid line`, s.widths.join() === "1px" && s.colors.length === 1 && /rgba\(255, 255, 255/.test(s.colors[0]), JSON.stringify(s));
-    ok(`${label}: no stroked region-outline paths on the board`, s.strokes === 0 && s.regionLines === 0);
+    ok(`${label}: no stroked region-outline paths and no region overlay on the board`, s.strokes === 0 && s.regionLines === 0 && s.overlay === 0);
     ok(`${label}: rounded outer frame kept`, parseFloat(s.radius) >= 8, s.radius);
   }
 
@@ -112,7 +126,7 @@ function measureInPage([png, scale]) {
     const st = await p.evaluate(() => ({ sol, g: [...givens] }));
     const f = st.sol.find(i => !st.g.includes(i));
     await p.locator(".cell").nth(f).focus(); await p.keyboard.press("b"); await p.waitForTimeout(220);
-    await check(p, `Level ${lv} during face placement and region pulse`);
+    await check(p, `Level ${lv} during face placement and region pulse`, true);
     await p.context().close();
   }
   // Level transition (board entrance sweep) and a win (faces cheer).
@@ -127,8 +141,34 @@ function measureInPage([png, scale]) {
     await check(p, "Level 593 mid level transition");
     await p.context().close();
   }
+  // Every face (the 8 new accessories included) stays inside its own square on the smallest
+  // and largest tiles: nothing spills onto neighbors or past the board.
+  for (const lv of [2, 1]) {
+    const p = await open(lv);
+    const n = sizeOf(lv);
+    const st = await p.evaluate(() => ({ sol, g: [...givens] }));
+    const f = st.sol.find(i => !st.g.includes(i));
+    await p.locator(".cell").nth(f).focus(); await p.keyboard.press("b"); await p.waitForTimeout(700);
+    const res = await p.evaluate(async i => {
+      const out = [];
+      for (const sk of BoucheCosmetics.SKINS) {
+        BoucheCosmetics.set({ skin: sk.id, random: false });
+        BoucheCosmetics.dress(document.querySelectorAll("#grid .cell")[i].querySelector("img"), sk);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const cell = document.querySelectorAll("#grid .cell")[i], c = cell.getBoundingClientRect(), tol = c.width * 0.04;
+        let worst = 0;
+        for (const el of cell.querySelectorAll(".bd-skin *")) { if (el.tagName === "defs" || el.closest("defs")) continue; const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
+          worst = Math.max(worst, c.left - r.left, r.right - c.right, c.top - r.top, r.bottom - c.bottom); }
+        out.push([sk.id, +(worst / c.width * 100).toFixed(1), worst <= tol]);
+      }
+      return out;
+    }, f);
+    const bad = res.filter(r => !r[2]);
+    ok(`${n}x${n} tiles: all ${res.length} faces stay inside their square`, bad.length === 0, bad.map(r => r[0] + " +" + r[1] + "%").join(", "));
+    await p.context().close();
+  }
   for (const fx of ["reduced", "off"]) { const p = await open(594, { fx }); await check(p, `Level 594 with effects ${fx}`); await p.context().close(); }
-  for (const lv of [594, 2]) { const p = await open(lv, { phone: true }); await structure(p, `phone Level ${lv}`); await check(p, `phone Level ${lv}`); await p.context().close(); }
+  for (const lv of [594, 2, 1000, 750].filter(l => l <= LAST)) { const p = await open(lv, { phone: true }); await structure(p, `phone Level ${lv}`); await check(p, `phone Level ${lv}`); await p.context().close(); }
 
   await browser.close(); srv.close();
   console.log(`\n${pass} passed, ${fail} failed`);

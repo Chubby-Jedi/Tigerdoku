@@ -23,7 +23,9 @@ In the project, open **SQL Editor** → **New query**:
 
 5. Paste all of `supabase/nickname-required.sql` and click **Run**. Accounts still called "New player" stay off the leaderboard until they pick a nickname, and "New player" can't be chosen as one. Nobody's progress changes: those players reappear with their levels as soon as they name themselves.
 
-All five are safe to run again. To check it worked, run `select count(*) from bd_private.campaign;` (should say 600) and `select count(*) from bd_private.campaign_order;` (should also say 600). Steps 3 and 4 stop and change nothing if their data doesn't line up with the boards already there.
+6. Paste all of `supabase/expansion-1000.sql` and click **Run**. This adds Levels 601–1000 and raises every level cap to 1000. It first checks that the server's Levels 101–600 match the game exactly, and it never touches players, progress, hints or nicknames. (On a project that's already live, follow `docs/expansion-1000.md`, which includes a backup and checks.)
+
+All six are safe to run again, except that `expansion-600.sql` refuses to run once step 6 is done (by design). To check it worked, run `select count(*) from bd_private.campaign;` (should say 1000) and `select count(*) from bd_private.campaign_order;` (should also say 1000). Steps 3, 4 and 6 stop and change nothing if their data doesn't line up with the boards already there.
 
 **Order matters on an existing project:** run steps 3 and 4 before the page that uses them goes live. Without step 4, players can't save past Level 100. The new page calls functions that only exist after step 3.
 
@@ -99,7 +101,7 @@ node tools/check-campaign.cjs
 ```
 
 ```bash
-psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql -f supabase/mixed-campaign.sql -f supabase/expansion-600.sql -f supabase/nickname-required.sql
+psql -d <local test db> -f supabase/tests/local-shim.sql -f supabase/schema.sql -f supabase/campaign-seed.sql -f supabase/mixed-campaign.sql -f supabase/expansion-600.sql -f supabase/nickname-required.sql -f supabase/expansion-1000.sql
 ```
 
 ```bash
