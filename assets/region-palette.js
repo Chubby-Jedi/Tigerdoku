@@ -16,7 +16,18 @@
   }
   const delta = (a,b) => Math.hypot(...a.map((x,i)=>x-b[i]));
   const colors = swatches.map(lab);
-  const distances = colors.map(a=>colors.map(b=>delta(a,b)));
+  // Red-green colour blindness (deuteranopia, Machado 2009, full severity) in linear RGB, so the
+  // picker also keeps neighbours apart for players who confuse green with red/coral.
+  function labDeutan(hex) {
+    const [r,g,b] = rgb(hex), c = v => Math.min(1, Math.max(0, v));
+    const R = c(.367322*r + .860646*g - .227968*b), G = c(.280085*r + .672501*g + .047413*b), B = c(-.01182*r + .04294*g + .968881*b);
+    const l = Math.cbrt(.4122214708*R + .5363325363*G + .0514459929*B), m = Math.cbrt(.2119034982*R + .6806995451*G + .1073969566*B),
+      s = Math.cbrt(.0883024619*R + .2817188376*G + .6299787005*B);
+    return [.2104542553*l + .793617785*m - .0040720468*s, 1.9779984951*l - 2.428592205*m + .4505937099*s, .0259040371*l + .7827717662*m - .808675766*s];
+  }
+  const colorsCvd = swatches.map(labDeutan);
+  // Effective distance: the smaller of normal vision and (scaled) colour-blind vision.
+  const distances = colors.map((a,i)=>colors.map((b,j)=>Math.min(delta(a,b), 1.8*delta(colorsCvd[i],colorsCvd[j]))));
   const cache = new WeakMap();
   function edges(board) {
     const out = new Map(), n = board.size;

@@ -374,6 +374,20 @@
       <text x="100" y="${label.length > 2 ? 90 : 92}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="${label.length > 2 ? 30 : 34}" fill="${b}">${label}</text>
       <path class="shine" d="M70 44l14 0-22 64-8-10Z" fill="#fff" opacity=".45"/></svg>`;
   }
+  // Code-drawn laurel wreath (two arcs of leaves, open at the top) for milestone and every-25 rewards.
+  // Shown only with the redesign (CSS); tinted with the tier colour.
+  function laurelSVG(color = "#ffd84a") {
+    // Leaves along a circle (centre 100,100, radius 78) from just past the bottom up the side,
+    // each turned to follow the arc; the right side mirrors the left.
+    let leaves = "";
+    for (let k = 0; k < 9; k++) {
+      const phi = 102 + k * 17, rad = phi * Math.PI / 180;
+      const x = 100 + 78 * Math.cos(rad), y = 100 + 78 * Math.sin(rad), rot = phi + 90 - 28;
+      leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12" ry="5" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      leaves += `<ellipse cx="${(200 - x).toFixed(1)}" cy="${y.toFixed(1)}" rx="12" ry="5" transform="rotate(${180 - rot} ${(200 - x).toFixed(1)} ${y.toFixed(1)})"/>`;
+    }
+    return `<svg class="bd-x bd-wreath" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs><linearGradient id="bdlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="${color}"/><stop offset="1" stop-color="#9a6a12"/></linearGradient></defs><g fill="url(#bdlg)" stroke="#5a3d08" stroke-width=".6" stroke-opacity=".5">${leaves}</g></svg>`;
+  }
   // One celebration owner per win, in priority order: finale (handled by finale()), milestone
   // (trophy every 50), cosmetic unlock (the new face every 25), ordinary. Every reward stays in
   // the popup with its Equip button, but only the owner gets effects and a sound.
@@ -398,7 +412,7 @@
     const head = $("winh");
     if (tier) {
       dlg.classList.add("bd-milestone", "t-" + tier.id);
-      head.insertAdjacentHTML("beforebegin", `<div class="bd-x bd-tierwrap">${trophySVG(tier, String(d.level))}<p class="bd-tier">${tier.name} celebration</p></div>`);
+      head.insertAdjacentHTML("beforebegin", `<div class="bd-x bd-tierwrap">${laurelSVG(tier.c[0])}${trophySVG(tier, String(d.level))}<p class="bd-tier">${tier.name} celebration</p></div>`);
     }
     if (owner === "unlock") dlg.classList.add("bd-faceowner");
     // One caption only: skip the flair line if the unlocked face's own line says the same thing.
@@ -437,7 +451,7 @@
       const h = document.createElement("p"); h.className = "bd-ul-h";
       h.textContent = sk2 ? "NEW FACE UNLOCKED!" : "UNLOCKED!";
       box.append(h);
-      if (sk2) { const pv = C.preview(sk2, owner === "unlock" ? 132 : 72); pv.classList.add("bd-ul-face"); box.append(pv); }
+      if (sk2) { const pv = C.preview(sk2, owner === "unlock" ? 132 : 72); pv.classList.add("bd-ul-face"); if (owner === "unlock") pv.insertAdjacentHTML("afterbegin", laurelSVG()); box.append(pv); }
       const t = document.createElement("div"); t.className = "bd-ul-text";
       const names = document.createElement("p"); names.className = "bd-ul-n"; names.textContent = (sk2 ? [sk2] : bgs).map(x => x.name).join(" + ");
       t.append(names);
@@ -464,6 +478,9 @@
       const legend = sk2.level > 600;
       later(() => { const pv = dlg.querySelector(".bd-ul-face"); if (!pv || !dlg.open) return; const r = pv.getBoundingClientRect();
         fxc.burst(r.left + r.width / 2, r.top + r.height / 2, { count: legend ? 40 : 28, colors: ["#fff6c4", "#ffd84a", "#7df9ff", "#ff9ae8"], speed: legend ? 320 : 250, shape: "star", size: legend ? 5 : 4, g: 160, life: 1.1 }); }, 600);
+      // every-25 reward: a gold star shower and, in Full effects, two fireworks
+      later(() => { if (dlg.open) fxc.rain(["#ffd84a", "#fff6c4", "#ffb347", "#ffffff"], legend ? 90 : 60, ["star", "star", "circle"]); }, 250);
+      if (full()) [0.28, 0.72].forEach((f, k) => later(() => { if (dlg.open) fxc.rocket(innerWidth * f, ["#ffd84a", "#fff6c4", "#ff9ae8", "#7df9ff"]); }, 700 + k * 420));
       A.play("unlock");
     } else {
       // Ordinary win: one varied effect from BoucheVariety, centred on the visible trophy.

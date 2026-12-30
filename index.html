@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>BoucheDoku</title>
-<link rel="icon" href="assets/bouche-face.webp" type="image/webp">
+<link rel="icon" href="assets/bouche-face-v2.webp" type="image/webp">
 <style>
   /* ---- Game Table theme: matte charcoal, warm ivory, amber hint, sage meter ---- */
   :root {
@@ -367,17 +367,18 @@
 <link rel="stylesheet" href="assets/bd-fx.css?v=5">
 <link rel="stylesheet" href="assets/bd-scenes.css?v=3">
 <link rel="stylesheet" href="assets/bd-polish.css?v=3">
-<link rel="stylesheet" href="assets/bd-redesign.css?v=1">
+<link rel="stylesheet" href="assets/bd-redesign.css?v=2">
 <script>
   // Visual polish: on by default. ?polish=0 switches it off in this browser (for comparison); ?polish=1 back on.
   (function () { var on = true; try { var q = new URLSearchParams(location.search).get("polish");
     if (q === "1" || q === "0") localStorage.setItem("bd-polish", q);
     on = localStorage.getItem("bd-polish") !== "0"; } catch (e) {}
     if (on) document.documentElement.classList.add("bd-polish"); })();
-  // Canva/art redesign PREVIEW: off unless ?redesign=1 (remembered); ?redesign=0 turns it off.
-  (function () { try { var q = new URLSearchParams(location.search).get("redesign");
+  // Art redesign: on by default. ?redesign=0 switches it off in this browser (comparison); ?redesign=1 back on.
+  (function () { var on = true; try { var q = new URLSearchParams(location.search).get("redesign");
     if (q === "1" || q === "0") localStorage.setItem("bd-redesign", q);
-    if (localStorage.getItem("bd-redesign") === "1") document.documentElement.classList.add("bd-redesign"); } catch (e) {} })();
+    on = localStorage.getItem("bd-redesign") !== "0"; } catch (e) {}
+    if (on) document.documentElement.classList.add("bd-redesign"); })();
 </script>
 </head>
 <body data-view="welcome">
@@ -530,14 +531,14 @@
 <div class="mobilecta" id="mobilecta"><button type="button" class="cta" id="cta2" aria-describedby="authnote" disabled><span class="ctatext">Checking sign-in…</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></div>
 
 <script src="leaderboard-config.js?v=2"></script>
-<script src="assets/region-palette.js?v=1"></script>
+<script src="assets/region-palette.js?v=2"></script>
 <!-- Cosmetic layer: looks, sounds, collection. Optional: the game runs the same without it. -->
-<script src="assets/bd-cosmetics.js?v=4"></script>
+<script src="assets/bd-cosmetics.js?v=5"></script>
 <script src="assets/bd-portrait.js?v=25"></script>
 <script src="assets/bd-audio.js?v=4"></script>
 <script src="assets/bd-variety.js?v=1"></script>
 <script src="assets/bd-aurora.js?v=1"></script>
-<script src="assets/bd-fx.js?v=5"></script>
+<script src="assets/bd-fx.js?v=6"></script>
 <script src="assets/bd-ui.js?v=5"></script>
 <script>
 "use strict";
@@ -1065,7 +1066,7 @@ function paint(msg) {
     if (v === FACE_T) btn.append(faceImg());
     else if (v === MARK) btn.append(markIcon());
     if (wrongSquares.has(i)) btn.insertAdjacentHTML("beforeend",
-      '<svg class="wrong-badge" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="#fff8ef" stroke="#771f36" stroke-width="1"/><circle cx="12" cy="12" r="7.7" fill="none" stroke="#b71c37" stroke-width="2.6"/><path d="M6.5 6.5l11 11" stroke="#b71c37" stroke-width="2.6" stroke-linecap="round"/></svg>');
+      '<svg class="wrong-badge" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><radialGradient id="bdwb" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff8a8f"/><stop offset=".5" stop-color="#e3253a"/><stop offset="1" stop-color="#8f0e20"/></radialGradient></defs><circle cx="12" cy="12" r="10.6" fill="url(#bdwb)" stroke="#5e0814" stroke-width="1"/><path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M6.3 8.7a6.6 6.6 0 0 1 2.9-2.9" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/></svg>');
     btn.setAttribute("aria-label",
       "Row " + (((i / n) | 0) + 1) + ", column " + (i % n + 1) + ", region " + (g[i] + 1) + ", " +
       (v === FACE_T ? (givens.has(i) ? "face, starter" : isLockedFace(i) ? "face, locked" : "face") : v === MARK ? "marked" : "empty") +
