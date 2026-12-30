@@ -367,12 +367,17 @@
 <link rel="stylesheet" href="assets/bd-fx.css?v=5">
 <link rel="stylesheet" href="assets/bd-scenes.css?v=3">
 <link rel="stylesheet" href="assets/bd-polish.css?v=3">
+<link rel="stylesheet" href="assets/bd-redesign.css?v=1">
 <script>
   // Visual polish: on by default. ?polish=0 switches it off in this browser (for comparison); ?polish=1 back on.
   (function () { var on = true; try { var q = new URLSearchParams(location.search).get("polish");
     if (q === "1" || q === "0") localStorage.setItem("bd-polish", q);
     on = localStorage.getItem("bd-polish") !== "0"; } catch (e) {}
     if (on) document.documentElement.classList.add("bd-polish"); })();
+  // Canva/art redesign PREVIEW: off unless ?redesign=1 (remembered); ?redesign=0 turns it off.
+  (function () { try { var q = new URLSearchParams(location.search).get("redesign");
+    if (q === "1" || q === "0") localStorage.setItem("bd-redesign", q);
+    if (localStorage.getItem("bd-redesign") === "1") document.documentElement.classList.add("bd-redesign"); } catch (e) {} })();
 </script>
 </head>
 <body data-view="welcome">
@@ -543,7 +548,7 @@
 const CATALOG = "bouchedoku-campaign-v1";
 const MIXED = "bouchedoku-campaign-mixed-v2";
 const META_KEY = "bouchedoku-meta-v2";      // current run, settings, hints used
-const FACE = "assets/bouche-face.webp";
+const FACE = document.documentElement.classList.contains("bd-redesign") ? "assets/bouche-face-v2.webp" : "assets/bouche-face.webp";
 const EMPTY = 0, FACE_T = 1, MARK = 2;
 // Mixed sizes is the only campaign. The original-order save (localStorage
 // key CATALOG) and its server scores are archived: never loaded as progress,

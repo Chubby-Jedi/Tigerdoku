@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const PREF_KEY = "bouchedoku-cosmetics-v1";
-  const FACE = "assets/bouche-face.webp";
+  const FACE = document.documentElement.classList.contains("bd-redesign") ? "assets/bouche-face-v2.webp" : "assets/bouche-face.webp";
   const NS = "http://www.w3.org/2000/svg";
 
   // ---------- face skins ----------

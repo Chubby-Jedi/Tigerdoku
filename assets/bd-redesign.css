@@ -1,0 +1,128 @@
+/* BoucheDoku art redesign (PREVIEW). Scoped under html.bd-redesign, set only by ?redesign=1.
+   Canva-made art: assets/art/logo.webp, campaign.webp, trophy.webp. Hand-built SVG for the small
+   glyphs (assets/art/heart*.svg) so they stay crisp at 17-20px. New face cutout:
+   assets/bouche-face-v2.webp (same 320-unit layout as before, so every accessory still fits).
+   Interface text and controls stay HTML/CSS. Puzzle region colours and the thin white grid
+   lines are untouched. Motion respects html[data-fx] and prefers-reduced-motion. */
+
+html.bd-redesign {
+  --rd-bg0: #0b0f1b; --rd-bg1: #111830; --rd-panel: #151c31; --rd-panel2: #1b2440; --rd-edge: #2a3557; --rd-edge2: #3a4875;
+  --rd-ink: #eef1fb; --rd-muted: #9aa3c0; --rd-gold: #f5c86a; --rd-gold2: #ffe2a0; --rd-teal: #62d6c8;
+  --ink: var(--rd-ink); --muted: var(--rd-muted); --panel: var(--rd-panel); --panel-edge: var(--rd-edge); --edge: #222b48; --line: #2a3557;
+}
+html.bd-redesign body {
+  background: radial-gradient(1100px 700px at 15% -10%, #1f2c52 0%, transparent 60%),
+              radial-gradient(900px 700px at 105% 105%, #22183f 0%, transparent 60%),
+              linear-gradient(180deg, var(--rd-bg1), var(--rd-bg0)) fixed, var(--rd-bg0);
+  font-feature-settings: "tnum" 1, "ss01" 1; letter-spacing: -.005em;
+}
+/* the welcome screen gets the calm midnight base; the player's chosen backdrop still shows in the game */
+html.bd-redesign body[data-view="welcome"] #bd-ambient { opacity: .45; }
+
+/* ---------- brand: Canva logo mark ---------- */
+html.bd-redesign .brand .mark { display: none; }
+html.bd-redesign .brand::before { content: ""; width: 34px; height: 34px; flex: none; background: url("art/logo.webp") center / contain no-repeat; filter: drop-shadow(0 3px 6px #0009); }
+html.bd-redesign .brand { letter-spacing: -.04em; }
+html.bd-redesign .bar { border-bottom-color: #222b48; }
+
+/* ---------- panels: midnight glass (overrides the polish layer's olive tint) ---------- */
+html.bd-redesign.bd-polish :is(.wl, .camp, aside, .bd-panel), html.bd-redesign :is(.wl, .camp, aside, .bd-panel) {
+  background-image: var(--pz-noise, none), linear-gradient(160deg, #ffffff0a, transparent 40%), linear-gradient(165deg, var(--rd-panel2), var(--rd-panel) 70%);
+  border-color: var(--rd-edge);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 1px 2px #0008, 0 24px 50px -20px #000c, 0 0 0 1px #0004;
+}
+html.bd-redesign .wtable th { background: #182039; }
+html.bd-redesign .wtable th, html.bd-redesign .wtable td { border-bottom-color: #232c4a; }
+html.bd-redesign .tagbox { border-color: var(--rd-edge); color: var(--rd-muted); }
+html.bd-redesign .eyebrow { color: #8fa0d0; }
+html.bd-redesign .intro .eyebrow::before, html.bd-redesign .head .eyebrow::before { background: var(--rd-teal); box-shadow: 0 0 8px var(--rd-teal); }
+html.bd-redesign .intro h1 { letter-spacing: -.055em; }
+
+/* ---------- campaign card: Canva key art, glowing entrance ---------- */
+html.bd-redesign.bd-polish .camp, html.bd-redesign .camp { background-image: var(--pz-noise, none), radial-gradient(80% 60% at 50% 30%, #f5c86a1f, transparent 70%), linear-gradient(160deg, #1d2645, #141a30 75%); }
+html.bd-redesign .mosaic { background: url("art/campaign.webp") center 46% / min(330px, 92%) auto no-repeat;
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent 100%); mask: radial-gradient(closest-side, #000 72%, transparent 100%); }
+html.bd-redesign .mosaic > *, html.bd-redesign .mosaic::before, html.bd-redesign .mosaic::after { display: none !important; }
+html[data-fx="full"].bd-redesign .mosaic { animation: rd-float 6s ease-in-out infinite alternate; }
+@keyframes rd-float { to { background-position: center 42%; } }
+html.bd-redesign .camp-text { border-top-color: #ffffff12; }
+html.bd-redesign.bd-polish .cta, html.bd-redesign .cta {
+  min-height: 54px; border-radius: 14px; padding: 12px 16px; font-size: 16px; letter-spacing: -.01em;
+  background-image: linear-gradient(180deg, #ffe7ae, #f5c467 55%, #e3a748); border: 1px solid #fff2cc99; color: #1d1405;
+  box-shadow: inset 0 1px 0 #fffbeecc, inset 0 -3px 0 #a8732466, 0 10px 26px -10px #f5b44fb3, 0 0 0 1px #0006;
+}
+html.bd-redesign .cta svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: #1d140514; }
+html[data-fx="full"].bd-redesign .cta:not(:disabled) svg { animation: rd-nudge 1.8s ease-in-out infinite; }
+@keyframes rd-nudge { 50% { transform: translateX(3px); } }
+
+/* ---------- leaderboard: gold / silver / bronze ---------- */
+html.bd-redesign .bd-rank-tile { border-radius: 14px; }
+html.bd-redesign .bd-rank-tile .bd-rank-medal { border-radius: 50%; }
+html.bd-redesign .bd-rank-tile .bd-rank-medal::after { /* ribbon tab */
+  content: ""; position: absolute; z-index: -1; left: 50%; top: -9px; width: 16px; height: 13px; transform: translateX(-50%);
+  background: linear-gradient(90deg, var(--rank-dark) 0 33%, #fff6 33% 66%, var(--rank-dark) 66%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); opacity: .9;
+}
+html.bd-redesign .bd-rank-tile[data-rank="1"] .bd-rank-medal::before { top: -22px; }
+html.bd-redesign .bd-rank-medal--table { border-radius: 50%; }
+html.bd-redesign.bd-polish .bd-rank-tile, html.bd-redesign .bd-rank-tile {
+  background: var(--pz-noise, none), linear-gradient(125deg, color-mix(in srgb, var(--rank-dark) 28%, transparent), transparent 72%), linear-gradient(#1d2542, #161d33);
+}
+
+/* ---------- board: midnight frame, crisp selection, clean glyph set ---------- */
+html.bd-redesign.bd-polish .grid, html.bd-redesign .grid {
+  border-color: #46527a; border-radius: 12px;
+  box-shadow: 0 0 0 1px #0009, 0 0 0 5px #1a2240, 0 0 0 6px #3a4875, 0 0 0 7px #0007, inset 0 0 0 1px #ffffff33, 0 26px 50px -18px #000c, 0 0 60px -20px #5f7bd855;
+}
+html.bd-redesign .cell:focus-visible { outline: 3px solid #fff; box-shadow: inset 0 0 0 5px #2b3a80, 0 0 0 3px #f5c86a; }
+html.bd-redesign .cell.marked { color: #3d1f4f; }
+/* hearts: one smooth glossy heart (the same family as the X and the wrong-guess badge) */
+html.bd-redesign .hearts svg { width: 21px; height: 19px; background: url("art/heart.svg") center / contain no-repeat; }
+html.bd-redesign .hearts svg path { display: none; }
+html.bd-redesign .hearts svg.spent { background-image: url("art/heart-spent.svg"); filter: none; }
+html.bd-redesign.bd-polish .hearts { background: linear-gradient(#0b0f1d, #161d33); }
+html.bd-redesign .losehearts svg { background: url("art/heart-spent.svg") center / contain no-repeat; }
+html.bd-redesign .losehearts svg path { display: none; }
+/* buttons */
+html.bd-redesign.bd-polish :is(.actions button, .form button, .btn, .jump, .lobbybtn, .bd-mapbtn, .bd-tool, .win .secondary),
+html.bd-redesign :is(.actions button, .form button, .btn, .jump, .lobbybtn, .bd-mapbtn, .bd-tool, .win .secondary) {
+  background-image: linear-gradient(#ffffff0d, transparent), linear-gradient(#202a49, #182039); border-color: #34416a; border-radius: 10px;
+}
+html.bd-redesign .track { background: #0c1122; }
+html.bd-redesign .track i { background: linear-gradient(90deg, #62d6c8, #9fe7b9); box-shadow: 0 0 10px #62d6c880; }
+
+/* ---------- victory popup: Canva trophy, big Next Level ---------- */
+html.bd-redesign.bd-polish #win, html.bd-redesign #win {
+  border-radius: 22px; border-color: #4a5888;
+  background-image: var(--pz-noise, none), radial-gradient(90% 55% at 50% 0%, #f5c86a29, transparent 70%), linear-gradient(170deg, #1e2748, #121830 70%);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 0 0 1px #000a, 0 0 0 5px #161d36, 0 0 0 6px #3a4875, 0 30px 80px #000d, 0 0 90px -20px #f5c86a55;
+}
+html.bd-redesign #win > img:not([hidden]) { content: url("art/trophy.webp"); width: 150px; height: auto; image-rendering: auto; margin-bottom: 4px; filter: drop-shadow(0 10px 18px #000a); }
+html.bd-redesign #win h2 { font-size: 30px; letter-spacing: -.04em; }
+html.bd-redesign.bd-polish #win .primary, html.bd-redesign #win .primary {
+  min-height: 58px; border-radius: 16px; font-size: 19px; letter-spacing: -.01em;
+  background-image: linear-gradient(180deg, #ffe9b3, #f5c467 52%, #df9f3f); color: #1d1405;
+  box-shadow: inset 0 1px 0 #fffbeecc, inset 0 -3px 0 #a873247a, 0 12px 28px -10px #f5b44fcc;
+}
+html.bd-redesign #win #winnext::after { content: " →"; }
+html[data-fx="full"].bd-redesign #win[open] .primary { animation: rd-ready 2.4s ease-in-out .8s infinite; }
+@keyframes rd-ready { 50% { box-shadow: inset 0 1px 0 #fffbeecc, inset 0 -3px 0 #a873247a, 0 12px 34px -6px #f5b44fff, 0 0 0 4px #f5c86a33; } }
+html.bd-redesign #lose { background-image: var(--pz-noise, none), linear-gradient(170deg, #1c2340, #121830 70%); border-color: #3a4875; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.bd-redesign .mosaic, html.bd-redesign .cta svg, html.bd-redesign #win .primary { animation: none !important; }
+}
+@media (max-width: 730px) {
+  html.bd-redesign .mosaic { background-size: 118px auto; background-position: center; animation: none !important;
+    -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 100%); mask: radial-gradient(closest-side, #000 55%, transparent 100%); }
+  html.bd-redesign .brand { gap: 7px; }
+  html.bd-redesign .brand::before { width: 24px; height: 24px; }
+  html.bd-redesign .hearts svg { width: 19px; height: 17px; }
+}
+@media (max-width: 440px) {
+  html.bd-redesign .brand { font-size: 19px; gap: 6px; }
+  html.bd-redesign .brand::before { width: 22px; height: 22px; }
+}
+@media (max-width: 370px) {
+  html.bd-redesign .brand { font-size: 17px; }
+  html.bd-redesign .brand::before { width: 20px; height: 20px; }
+}
