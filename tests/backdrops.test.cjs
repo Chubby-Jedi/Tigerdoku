@@ -107,6 +107,23 @@ const UA = "00000000-0000-4000-8000-0000000aaaaa", UB = "00000000-0000-4000-8000
     ok(`${tag}: backdrop cards don't overlap, clip text, or overflow the panel`, lay.overlap === 0 && lay.outside === 0 && lay.clipped === 0 && lay.sw <= 0, JSON.stringify(lay));
     ok(`${tag}: the faces preview never sits on top of the backdrop preview`, !lay.covered);
     ok(`${tag}: the stuck backdrop preview stays below the Collection header`, !lay.underHeader);
+    // Nothing in the grids may paint over a pinned preview while it scrolls underneath (faces' hats
+    // carry their own z-index; a real bug Mike found on 2026-12-30).
+    const bleed = await p.evaluate(() => {
+      const d = document.getElementById("bd-coll"); let bad = 0, n = 0;
+      for (const sel of [".bd-facesec .bd-detail", ".bd-bgsec .bd-detail"]) {
+        const det = d.querySelector(sel);
+        for (const off of [200, 450, 700]) {
+          d.scrollTop = det.parentElement.offsetTop + off;
+          const r = det.getBoundingClientRect(), hd = d.querySelector(".bd-phead").getBoundingClientRect();
+          for (let x = r.left + 4; x < r.right - 4; x += 14) for (let y = Math.max(r.top, hd.bottom) + 4; y < r.bottom - 4; y += 14) {
+            const e = document.elementFromPoint(x, y); n++; if (!e || !e.closest(sel + ", .bd-phead")) bad++;
+          }
+        }
+      }
+      d.scrollTop = 0; return { bad, n };
+    });
+    ok(`${tag}: no face, hat or card ever shows through a pinned preview`, bleed.bad === 0 && bleed.n > 100, JSON.stringify(bleed));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `bg-collection-${vp.width}.png`) });
     // locked Aurora: preview works, Equip disabled, double-click does nothing
     await p.locator("#bd-coll .bd-bgs .bd-card[data-id=borealis]").click({ force: true }); await p.waitForTimeout(100);

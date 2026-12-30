@@ -172,7 +172,7 @@ html.bd-polish .bd-card.sel { box-shadow: var(--pz-bevel), 0 0 0 1px #ffd84a, 0 
 html.bd-polish .bd-card.cur:not(.sel) { box-shadow: var(--pz-bevel), 0 0 0 1px #ffffff55; }
 html.bd-polish :is(.bd-equipbtn:not(:disabled):not(.on), .bd-equip, .bd-ac-eq) { box-shadow: inset 0 1px 0 #ffffffb3, inset 0 -2px 0 #0000002e, 0 6px 16px -8px #f0b65a80; }
 html.bd-polish :is(.bd-lvl, .bd-tab) { box-shadow: var(--pz-bevel); }
-html.bd-polish .bd-detail { background-image: var(--pz-noise), linear-gradient(170deg, #2b2e26f7, #20231df7); box-shadow: 0 8px 16px -10px #000000b3; }
+html.bd-polish .bd-detail { background-image: var(--pz-noise), linear-gradient(170deg, #2b2e26, #20231d); box-shadow: 0 8px 16px -10px #000000b3; }
 html.bd-polish .bd-toast { box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #00000080, 0 16px 36px -12px #000000cc; }
 
 /* ---------- reduced motion: everything above is static ---------- */
