@@ -366,12 +366,13 @@
 </style>
 <link rel="stylesheet" href="assets/bd-fx.css?v=5">
 <link rel="stylesheet" href="assets/bd-scenes.css?v=2">
-<link rel="stylesheet" href="assets/bd-polish.css?v=1">
+<link rel="stylesheet" href="assets/bd-polish.css?v=2">
 <script>
-  // Visual polish PREVIEW: off unless ?polish=1 (or localStorage "bd-polish" = "1"). ?polish=0 turns it back off.
-  (function () { try { var q = new URLSearchParams(location.search).get("polish");
+  // Visual polish: on by default. ?polish=0 switches it off in this browser (for comparison); ?polish=1 back on.
+  (function () { var on = true; try { var q = new URLSearchParams(location.search).get("polish");
     if (q === "1" || q === "0") localStorage.setItem("bd-polish", q);
-    if (localStorage.getItem("bd-polish") === "1") document.documentElement.classList.add("bd-polish"); } catch (e) {} })();
+    on = localStorage.getItem("bd-polish") !== "0"; } catch (e) {}
+    if (on) document.documentElement.classList.add("bd-polish"); })();
 </script>
 </head>
 <body data-view="welcome">

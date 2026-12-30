@@ -1,6 +1,6 @@
-/* BoucheDoku advanced visual polish (PREVIEW).
-   Every rule is scoped under html.bd-polish, which is only set by ?polish=1 (or
-   localStorage "bd-polish" = "1") until the look is approved. Pure CSS: no WebGL, no canvas,
+/* BoucheDoku advanced visual polish (approved look).
+   Every rule is scoped under html.bd-polish, set on every page load unless ?polish=0
+   (remembered in localStorage "bd-polish" = "0") switches it off for comparison. Pure CSS: no WebGL, no canvas,
    no extra requests (noise is an inline SVG rasterised once by the browser).
    Rules kept: puzzle region colours are untouched; the board's only lines stay the thin,
    uniform white grid lines (nothing dark is drawn between cells); no filter or blur ever
@@ -123,28 +123,28 @@ html.bd-polish .wtable tr:has(.bd-rank-medal--table) td:first-child { box-shadow
 html.bd-polish .wtable tr.me td { background: #f3d18c0f; }
 
 /* ---------- victory screen ---------- */
-html.bd-polish .win {
+html.bd-polish #win {
   isolation: isolate; border-color: #4a4d42;
   background-image: var(--pz-noise), radial-gradient(90% 55% at 50% 0%, #f3c97a1f, transparent 70%), linear-gradient(170deg, #252820, #1a1c18 70%);
   box-shadow: inset 0 1px 0 #ffffff1a, 0 0 0 1px #00000080, 0 0 0 5px #2a2d27, 0 0 0 6px #44473d, 0 30px 70px #000000b3, 0 0 80px -20px #f3c97a40;
 }
 /* 10. volumetric light: soft rays fanning out behind the trophy (masked, low alpha) */
-html.bd-polish .win::before {
+html.bd-polish #win::before {
   content: ""; position: absolute; z-index: -1; left: 50%; top: -60px; width: 560px; height: 560px; margin-left: -280px; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 50%, #ffe3a01f 0deg 7deg, transparent 7deg 20deg);
   -webkit-mask: radial-gradient(circle at 50% 50%, #000 0 18%, #0008 34%, transparent 62%); mask: radial-gradient(circle at 50% 50%, #000 0 18%, #0008 34%, transparent 62%);
 }
-html.bd-polish .win.bd-milestone::before { background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--tc, #ffd84a) 22%, transparent) 0deg 7deg, transparent 7deg 18deg); }
-html[data-fx="full"].bd-polish .win[open]::before { animation: pz-rays 40s linear infinite; }
+html.bd-polish #win.bd-milestone::before { background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--tc, #ffd84a) 22%, transparent) 0deg 7deg, transparent 7deg 18deg); }
+html[data-fx="full"].bd-polish #win[open]::before { animation: pz-rays 40s linear infinite; }
 @keyframes pz-rays { to { transform: rotate(360deg); } }
 /* 7. planar reflection under the trophy (Chromium/Safari; others simply skip it) */
-html.bd-polish .win > img, html.bd-polish .win .bd-trophy { -webkit-box-reflect: below -6px linear-gradient(transparent 72%, #ffffff2e); }
-html.bd-polish .win h2 { text-shadow: 0 2px 0 #00000059, 0 0 24px #f3d18c26; }
+html.bd-polish #win > img, html.bd-polish .win .bd-trophy { -webkit-box-reflect: below -6px linear-gradient(transparent 72%, #ffffff2e); }
+html.bd-polish #win h2 { text-shadow: 0 2px 0 #00000059, 0 0 24px #f3d18c26; }
 /* 11. motion blur: only the trophy, only on entrance, only in full effects; text never blurs */
-html[data-fx="full"].bd-polish .win[open] > img:not([hidden]) { animation: pz-blurin .34s cubic-bezier(.2, 1.1, .3, 1) both; }
+html[data-fx="full"].bd-polish #win[open] > img:not([hidden]) { animation: pz-blurin .34s cubic-bezier(.2, 1.1, .3, 1) both; }
 @keyframes pz-blurin { from { filter: blur(6px); transform: translateY(-14px) scale(1.06); opacity: .2; } to { filter: none; transform: none; opacity: 1; } }
 /* 9. sparkle glints around the trophy (varied sizes/timings instead of more confetti) */
-html.bd-polish .win::after {
+html.bd-polish #win::after {
   content: ""; position: absolute; z-index: -1; left: 50%; top: 18px; width: 300px; height: 210px; margin-left: -150px; pointer-events: none;
   background:
     radial-gradient(circle at 14% 30%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 86% 22%, #ffe9b0 0 2px, transparent 3px),
@@ -152,20 +152,38 @@ html.bd-polish .win::after {
     radial-gradient(circle at 50% 6%, #fff 0 1px, transparent 2px), radial-gradient(circle at 95% 50%, #fff3d0 0 1px, transparent 2px);
   opacity: .8;
 }
-html[data-fx="full"].bd-polish .win[open]::after { animation: pz-twinkle 2.4s ease-in-out infinite alternate; }
+html[data-fx="full"].bd-polish #win[open]::after { animation: pz-twinkle 2.4s ease-in-out infinite alternate; }
 @keyframes pz-twinkle { from { opacity: .25; transform: scale(.98); } to { opacity: .95; transform: scale(1.02); } }
 /* reward icons glow softly (subsurface) */
 html.bd-polish :is(.bd-ul-face, .bd-unlock .bd-preview) { filter: drop-shadow(0 0 10px #ffd84a55) drop-shadow(0 6px 10px #0008); }
 
+/* ---------- lose popup: same matte material, a cool dim light, no celebration effects ---------- */
+html.bd-polish #lose {
+  border-color: #45473f;
+  background-image: var(--pz-noise), radial-gradient(90% 55% at 50% 0%, #8a3a3a1c, transparent 70%), linear-gradient(170deg, #23251f, #191b17 70%);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 1px #00000080, 0 0 0 5px #2a2d27, 0 30px 70px #000000b3;
+}
+html.bd-polish #lose .losehearts svg { filter: drop-shadow(0 1px 0 #ffffff12); }
+
+/* ---------- Collection, Settings, Level map (their panels share the matte material above) ---------- */
+html.bd-polish .bd-phead { background-image: var(--pz-noise), linear-gradient(#2a2d26, #24271fef); box-shadow: 0 6px 14px -8px #000000b3; }
+html.bd-polish .bd-card { background-image: var(--pz-key), linear-gradient(#ffffff0a, #ffffff04); box-shadow: var(--pz-bevel), var(--pz-ao); }
+html.bd-polish .bd-card.sel { box-shadow: var(--pz-bevel), 0 0 0 1px #ffd84a, 0 0 18px #ffd84a33; }
+html.bd-polish .bd-card.cur:not(.sel) { box-shadow: var(--pz-bevel), 0 0 0 1px #ffffff55; }
+html.bd-polish :is(.bd-equipbtn:not(:disabled):not(.on), .bd-equip, .bd-ac-eq) { box-shadow: inset 0 1px 0 #ffffffb3, inset 0 -2px 0 #0000002e, 0 6px 16px -8px #f0b65a80; }
+html.bd-polish :is(.bd-lvl, .bd-tab) { box-shadow: var(--pz-bevel); }
+html.bd-polish .bd-detail { background-image: var(--pz-noise), linear-gradient(170deg, #2b2e26f7, #20231df7); box-shadow: 0 8px 16px -10px #000000b3; }
+html.bd-polish .bd-toast { box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #00000080, 0 16px 36px -12px #000000cc; }
+
 /* ---------- reduced motion: everything above is static ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html.bd-polish .hearts svg, html.bd-polish .bd-rank-tile::after, html.bd-polish .win::before, html.bd-polish .win::after, html.bd-polish .win > img { animation: none !important; }
+  html.bd-polish .hearts svg, html.bd-polish .bd-rank-tile::after, html.bd-polish #win::before, html.bd-polish #win::after, html.bd-polish #win > img { animation: none !important; }
 }
 html[data-fx="off"].bd-polish .win::before, html[data-fx="off"].bd-polish .win::after { display: none; }
 
 /* ---------- phones ---------- */
 @media (max-width: 730px) {
   html.bd-polish .hearts { padding: 4px 6px; gap: 3px; }
-  html.bd-polish .win::before { width: 420px; height: 420px; margin-left: -210px; top: -40px; }
+  html.bd-polish #win::before { width: 420px; height: 420px; margin-left: -210px; top: -40px; }
   html.bd-polish .bd-rank-tile[data-rank="1"] .bd-rank-medal::before { top: -7px; font-size: 9px; }
 }
