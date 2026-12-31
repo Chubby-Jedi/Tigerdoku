@@ -1611,12 +1611,55 @@ async function onUserChange() {
 
 async function signIn() {
   if (!online.sb) return;
+  if (FRAMED) return signInPopup();
   const { error } = await online.sb.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: location.origin + location.pathname }
   });
   if (error) lobbyMsg("Couldn't start Google sign-in: " + errText(error) + " Try again.");
 }
+
+// Embedded in another site (itch.io shows HTML games in an iframe): Google's sign-in page refuses
+// to load inside a frame, so sign-in opens in a popup instead. The popup comes back to
+// auth-callback.html, which hands the one-time code to this window; the code is exchanged here,
+// where the PKCE verifier was stored. Not framed (GitHub Pages): the redirect above, unchanged.
+const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const FULL_SITE = "https://chubby-jedi.github.io/Tigerdoku/";
+let authPopup = null, authWatch = 0, authDone = false;
+function popupHelp(why) {
+  lobbyMsg(why + " You can also open BoucheDoku in its own tab and sign in there.");
+  const box = $("lobbymsg");
+  if (box && !box.querySelector("a")) {
+    const a = document.createElement("a"); a.href = location.href.split("#")[0]; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = " Open in a new tab"; box.append(a);
+  }
+}
+async function signInPopup() {
+  // Open the window first, inside the click, so popup blockers allow it; point it at Google after.
+  authDone = false;
+  authPopup = window.open("", "bouchedoku-signin", "popup,width=480,height=640");
+  if (!authPopup) { popupHelp("Your browser blocked the sign-in window. Allow popups for this page and try again."); return; }
+  try { authPopup.document.title = "BoucheDoku sign-in"; authPopup.document.body.textContent = "Opening Google sign-in…"; } catch (e) {}
+  const redirectTo = new URL("auth-callback.html", location.href).href;
+  const { data, error } = await online.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo, skipBrowserRedirect: true } });
+  if (error || !data || !data.url) { try { authPopup.close(); } catch (e) {} lobbyMsg("Couldn't start Google sign-in: " + errText(error || {}) + " Try again."); return; }
+  authPopup.location.href = data.url;
+  clearInterval(authWatch);
+  authWatch = setInterval(() => {
+    if (!authPopup || !authPopup.closed) return;
+    clearInterval(authWatch);
+    setTimeout(() => { if (!authDone && !online.user) popupHelp("The sign-in window closed before sign-in finished."); }, 800);
+  }, 500);
+}
+window.addEventListener("message", async e => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== "object" || !e.data.bdAuth || !online.sb) return;
+  authDone = true; clearInterval(authWatch);
+  const { code, error } = e.data.bdAuth;
+  if (!code) { lobbyMsg("Sign-in didn't finish" + (error && error !== "no_code" ? " (" + String(error).slice(0, 160) + ")" : "") + ". Try again."); return; }
+  const r = await online.sb.auth.exchangeCodeForSession(String(code));
+  if (r.error) { lobbyMsg("Sign-in didn't finish: " + errText(r.error) + " Try again."); return; }
+  lobbyMsg("");   // onAuthStateChange picks up the new session and syncs progress
+});
 
 async function signOut() {
   if (!online.sb) return;

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BoucheDoku sign-in</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1424;color:#eef1fb;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}</style>
+</head>
+<body>
+<p id="m">Finishing sign-in…</p>
+<script>
+// Used only when BoucheDoku runs inside a frame (itch.io): Google sends this popup back here with a
+// one-time code. Hand it to the game window (same site only) and close. No keys, no storage here.
+(function () {
+  var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  var code = q.get("code");
+  var err = q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+  var msg = document.getElementById("m");
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  try {
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage({ bdAuth: { code: code || null, error: err || (code ? null : "no_code") } }, location.origin);
+      msg.textContent = code ? "Signed in. You can close this window." : "Sign-in didn't finish. You can close this window.";
+      setTimeout(function () { window.close(); }, 400);
+      return;
+    }
+  } catch (e) {}
+  msg.textContent = "Sign-in finished, but the game window couldn't be reached. Close this window and try again, or open BoucheDoku in its own tab.";
+})();
+</script>
+</body>
+</html>
