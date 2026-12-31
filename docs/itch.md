@@ -1,6 +1,6 @@
 # BoucheDoku on itch.io (HTML5)
 
-Status: package built and tested locally. **Not uploaded.** The GitHub Pages site is unchanged and stays the main home.
+Status: uploaded as an itch.io **draft** (upload 22320367). Google sign-in confirmed working there on 2026-12-31. Not published yet. The GitHub Pages site is unchanged and stays the main home.
 
 ## Build
 
@@ -36,17 +36,21 @@ itch.io shows HTML games inside an iframe on its own domain (`*.itch.zone`). Goo
 
 **If popups are blocked:** the game says so and offers **Open in a new tab**, where normal sign-in works.
 
-## Needs your approval: one Supabase setting
+## Supabase setting (done)
 
-Supabase only redirects to addresses on its allow list.
+**Supabase dashboard → Authentication → URL Configuration → Redirect URLs:**
 
-1. **Supabase dashboard → Authentication → URL Configuration → Redirect URLs:** add `https://html-classic.itch.zone/**`
-   - That's the host itch.io currently serves HTML games from. Confirm it after uploading the draft: open the game, then the frame's own address.
-   - If the host is different, add that host with `/**` instead.
-2. **Leave the Site URL** as the GitHub Pages address.
-3. **No Google Cloud change is needed:** Google's redirect still goes to Supabase's own callback address.
+| Entry | Purpose |
+|---|---|
+| `https://chubby-jedi.github.io/Tigerdoku/` | GitHub Pages sign-in, unchanged |
+| `https://html-classic.itch.zone/html/22320367/auth-callback.html` | itch.io sign-in |
 
-Without step 1, sign-in from itch.io won't finish. Supabase sends the popup to the Site URL instead of the callback page, and the game then shows "The sign-in window closed before sign-in finished" with the new-tab option.
+Notes on the itch.io entry:
+- **Why `auth-callback.html`:** inside itch the game sends Google back to the callback page, not to `index.html`. An `index.html` entry doesn't match and sign-in fails.
+- **Why this exact address:** it's the tightest entry possible, so no other itch page can complete a sign-in into this project. The looser `https://html-classic.itch.zone/**` also works but allows any page on that host.
+- **When you upload a new zip:** check the number in the game frame's address. If it changed, update this entry to the new `/html/<number>/auth-callback.html`. If you don't, sign-in on itch says "The sign-in window closed before sign-in finished".
+- **Site URL:** stays the GitHub Pages address.
+- **Google Cloud:** no change; Google's redirect goes to Supabase's own callback.
 
 ## Limitations to know about
 
@@ -84,7 +88,7 @@ Without step 1, sign-in from itch.io won't finish. Supabase sends the popup to t
 5. **Save**, then open **View page**.
    - Check that the game loads and you can play a level as a new player.
    - Open the frame's address and note its host.
-6. **After you approve the Supabase step above:** sign in on the draft page.
+6. **Sign in on the draft page** (Supabase entry above; done for upload 22320367).
    - Check that the popup appears and closes, your level syncs, and the leaderboard shows you.
    - Try it on your phone too.
 7. **Publish:** only once you're happy. Set Visibility to **Public**.
